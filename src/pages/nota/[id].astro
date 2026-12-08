@@ -4,7 +4,7 @@ import { jaga } from '../../lib/auth/guard.js';
 import { IZIN } from '../../lib/permissions.js';
 import { ambilPenjualan } from '../../services/sale.service.js';
 import { ambilToko } from '../../services/settings.service.js';
-import { formatRupiah, formatQty } from '../../lib/money.js';
+import { formatRupiah, formatQty, keSen } from '../../lib/money.js';
 import { formatTanggalWaktu } from '../../lib/dates.js';
 import { pesanAman } from '../../lib/errors.js';
 import '../../styles/global.css';
@@ -28,6 +28,13 @@ const otomatisCetak = Astro.url.searchParams.get('baru') === '1';
 
 const lebarNota = ukuran === '58mm' ? 'w-[58mm]' : ukuran === '80mm' ? 'w-[80mm]' : 'w-full max-w-[210mm]';
 const ukuranHuruf = ukuran === 'a4' ? 'text-[12px]' : 'text-[10.5px]';
+
+// Kolom `dibayar` pada tabel penjualan menyimpan nilai yang benar-benar
+// mengurangi tagihan, sedangkan kelebihan uang tunai dicatat terpisah pada
+// `kembalian`. Pada nota, pembeli perlu melihat uang yang ia serahkan, bukan
+// nilai yang sudah dipotong. Tanpa penjumlahan ini nota bisa tercetak
+// "Dibayar Rp 14.500, Kembalian Rp 485.500" yang jelas keliru.
+const uangDiterimaSen = penjualan ? keSen(penjualan.dibayar) + keSen(penjualan.kembalian) : 0;
 ---
 
 <!doctype html>
@@ -160,7 +167,7 @@ const ukuranHuruf = ukuran === 'a4' ? 'text-[12px]' : 'text-[10.5px]';
               <span>TOTAL</span><span class="angka">{formatRupiah(penjualan.total)}</span>
             </div>
             <div class="flex justify-between gap-2">
-              <span>Dibayar</span><span class="angka">{formatRupiah(penjualan.dibayar)}</span>
+              <span>Dibayar</span><span class="angka">{formatRupiah(uangDiterimaSen)}</span>
             </div>
             {Number(penjualan.kembalian) > 0 && (
               <div class="flex justify-between gap-2">
@@ -194,13 +201,13 @@ const ukuranHuruf = ukuran === 'a4' ? 'text-[12px]' : 'text-[10.5px]';
 
     <script is:inline>
       (function () {
-        var tombol = document.getElementById('tombol-cetak');
+        const tombol = document.getElementById('tombol-cetak');
         if (tombol) {
           tombol.addEventListener('click', function () {
             window.print();
           });
         }
-        var area = document.querySelector('[data-cetak-otomatis]');
+        const area = document.querySelector('[data-cetak-otomatis]');
         if (area && area.getAttribute('data-cetak-otomatis') === '1') {
           window.addEventListener('load', function () {
             setTimeout(function () {

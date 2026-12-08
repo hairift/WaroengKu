@@ -150,6 +150,9 @@ const labelStatus = {
               <dt>Total</dt><dd class="angka">{formatRupiah(penjualan.total)}</dd>
             </div>
             <div class="flex justify-between"><dt class="text-muted">Dibayar</dt><dd class="angka">{formatRupiah(penjualan.dibayar)}</dd></div>
+            {Number(penjualan.kembalian) > 0 && (
+              <div class="flex justify-between"><dt class="text-muted">Kembalian</dt><dd class="angka">{formatRupiah(penjualan.kembalian)}</dd></div>
+            )}
             {Number(penjualan.sisaTagihan) > 0 && (
               <div class="flex justify-between font-semibold text-[#8f2626]">
                 <dt>Sisa tagihan</dt><dd class="angka">{formatRupiah(penjualan.sisaTagihan)}</dd>
