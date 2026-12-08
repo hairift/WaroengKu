@@ -257,10 +257,10 @@
       <h2 class="mb-2 text-[13px] font-bold text-navy-900">Pembayaran</h2>
 
       <div class="grid grid-cols-3 gap-1">
-        {#each [['tunai', 'Tunai'], ['transfer', 'Transfer'], ['kredit', 'Kredit']] as [nilai, teks]}
+        {#each [['tunai', 'Tunai'], ['transfer', 'Transfer'], ['kredit', 'Kredit']] as [nilai, teks] (nilai)}
           <button
             type="button"
-            class:list={[
+            class={[
               'rounded-md border px-2 py-1.5 text-[11.5px] font-semibold',
               metode === nilai ? 'border-navy-900 bg-navy-900 text-white' : 'border-line bg-surface text-ink',
             ]}

@@ -45,7 +45,6 @@ const pajakPersen = Number(toko.pajakPersen ?? 0);
       pelanggan={pelangganAktif.map((p) => ({ id: p.id, nama: p.nama, utang: p.utang }))}
       pajakAktif={toko.pajakAktif}
       pajakPersen={pajakPersen}
-      pengguna={{ nama: sesi.pengguna.nama }}
     />
   </div>
 </AppLayout>

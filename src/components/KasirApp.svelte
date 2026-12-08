@@ -15,7 +15,6 @@
     pelanggan = [],
     pajakAktif = false,
     pajakPersen = 0,
-    pengguna = { nama: '' },
   } = $props();
 
   /* ----------------------------- keadaan ----------------------------- */
@@ -574,7 +573,7 @@
             <button
               type="button"
               onclick={() => { metode = nilai; galat = ''; }}
-              class:list={[
+              class={[
                 'rounded-md border px-1 py-1.5 text-[11.5px] font-semibold transition-colors',
                 metode === nilai ? 'border-navy-900 bg-navy-900 text-white' : 'border-line bg-surface text-muted hover:bg-canvas',
               ]}
@@ -669,8 +668,8 @@
         <button
           type="button"
           onclick={() => pilihKategori('semua')}
-          class:list={[
-            'shrink-0 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold',
+          class={[
+            'shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11.5px] font-semibold',
             kategoriAktif === 'semua' ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-line bg-surface text-muted hover:bg-canvas',
           ]}
         >Semua</button>
@@ -678,8 +677,8 @@
           <button
             type="button"
             onclick={() => pilihKategori(k.id)}
-            class:list={[
-              'shrink-0 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold',
+            class={[
+              'shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11.5px] font-semibold',
               kategoriAktif === String(k.id) ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-line bg-surface text-muted hover:bg-canvas',
             ]}
           >{k.nama}</button>
@@ -707,7 +706,7 @@
                 : `${formatJumlah(produk.stok)} ${labelSatuan(produk.satuan)}`}
             <button
               type="button"
-              class:list={[
+              class={[
                 'group flex flex-col rounded-lg border p-2 text-left transition-colors',
                 habis ? 'border-line bg-canvas opacity-70' : 'border-line bg-surface hover:border-brand-400 hover:bg-brand-50/40',
               ]}
@@ -728,7 +727,7 @@
               </span>
               {#if labelStok}
                 <span
-                  class:list={[
+                  class={[
                     'mt-0.5 block truncate text-[10.5px] font-semibold leading-tight',
                     habis ? 'text-danger' : menipis ? 'text-warning' : 'text-muted',
                   ]}

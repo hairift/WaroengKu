@@ -3,12 +3,10 @@ import { getDb, tutupKoneksi } from './client.js';
 import {
   cashAccounts,
   categories,
-  customers,
   expenseCategories,
   productUnits,
   products,
   shops,
-  suppliers,
   units,
   users,
 } from './schema.js';
