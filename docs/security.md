@@ -140,6 +140,16 @@ hidrasi secara inline. Menghapusnya memerlukan nonce per permintaan — belum di
 | Tanpa enkripsi kolom di tingkat basis data | Siapa pun dengan akses MySQL bisa membaca data | Andalkan kontrol akses basis data + enkripsi disk |
 | Tanpa audit perubahan langsung di basis data | Perubahan manual tidak terdeteksi aplikasi | Pemeriksa konsistensi stok membantu mendeteksi |
 | Koneksi basis data tanpa TLS secara bawaan | Kata sandi basis data bisa disadap di jaringan tidak tepercaya | Aktifkan `DB_SSL=true` bila basis data diakses lewat jaringan publik |
+| 4 peringatan `npm audit` pada perkakas pengembangan | Hanya menyentuh `drizzle-kit` dan `esbuild` saat menjalankan migrasi; tidak ikut ke produksi | Menunggu rilis `drizzle-kit` yang melepas `@esbuild-kit/esm-loader` |
+
+### Catatan tentang `npm audit`
+
+`npm audit --omit=dev` (dependensi yang benar-benar dikirim ke produksi) melaporkan
+**0 kerentanan**. Sisa 4 peringatan tingkat *moderate* berasal dari rantai
+`drizzle-kit` → `@esbuild-kit/esm-loader` → `esbuild`, yang hanya dipakai saat
+menjalankan `npm run db:generate`/`db:migrate` di komputer pengembang. Versi
+`drizzle-kit` terbaru (0.31.11) masih membawa paket tersebut, jadi belum ada
+perbaikan yang bisa diterapkan tanpa menurunkan versi.
 
 ## Melaporkan masalah keamanan
 
