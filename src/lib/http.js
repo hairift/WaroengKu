@@ -110,7 +110,7 @@ export function responsCsv(isi, namaFile) {
     status: 200,
     headers: {
       'content-type': 'text/csv; charset=utf-8',
-      'content-disposition': `attachment; filename="${namaFile.replace(/[^\w.\-]/g, '_')}"`,
+      'content-disposition': `attachment; filename="${namaFile.replace(/[^\w.-]/g, '_')}"`,
       'cache-control': 'no-store',
     },
   });
