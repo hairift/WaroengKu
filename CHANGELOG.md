@@ -4,7 +4,10 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan
 penomoran versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
-## [Belum dirilis]
+## [0.1.0] - 2026-12-08
+
+Versi pertama yang berjalan penuh: kasir, stok, piutang, utang, keuangan, dan laporan
+sudah dapat dipakai dari awal sampai akhir.
 
 ### Ditambahkan
 
@@ -27,7 +30,7 @@ penomoran versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 - Log aktivitas untuk tindakan penting beserta penyaring pengguna dan jenis tindakan.
 - Identitas merek: logo SVG, ikon aplikasi 192/512, apple-touch-icon, favicon, dan gambar OG.
 - PWA: manifest, ikon, dan `start_url` sehingga aplikasi dapat dipasang di layar utama HP.
-- Uji: 55 uji unit, 47 uji integrasi (MySQL sungguhan), dan 20 uji end-to-end Playwright.
+- Uji: 59 uji unit, 54 uji integrasi (MySQL sungguhan), dan 20 uji end-to-end Playwright.
 - CI GitHub Actions: lint, uji unit/integrasi dengan layanan MySQL, build produksi,
   dan uji end-to-end.
 
@@ -38,5 +41,15 @@ penomoran versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
   (`SELECT ... FOR UPDATE`) pada produk yang stoknya berubah.
 - Migrasi SQL di `drizzle/` dapat dijalankan ulang dari basis data kosong.
 - Data demo (`npm run db:seed`) terpisah dari data produksi dan tidak dijalankan otomatis.
+- Koneksi MySQL 8 didukung apa adanya: `allowPublicKeyRetrieval` dibuka hanya saat TLS
+  tidak dipakai, dan TLS dapat diaktifkan lewat `DB_SSL=true`.
 
-[Belum dirilis]: https://github.com/hairift/WaroengKu/commits/main
+### Belum termasuk pada versi ini
+
+- Aplikasi belum diterbitkan ke hosting mana pun. Prosedur lengkapnya ada di
+  [docs/deployment.md](docs/deployment.md), tetapi belum dijalankan karena tidak ada
+  kredensial server yang tersedia.
+- Cetak langsung ke printer thermal, notifikasi stok menipis, dan mode luring masih
+  berupa rencana di [docs/roadmap.md](docs/roadmap.md).
+
+[0.1.0]: https://github.com/hairift/WaroengKu/releases/tag/v0.1.0
