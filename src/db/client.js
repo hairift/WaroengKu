@@ -7,7 +7,16 @@ let pool = null;
 /** @type {ReturnType<typeof drizzle> | null} */
 let db = null;
 
-function bacaKonfigurasi() {
+/**
+ * Menyusun opsi koneksi MySQL dari environment.
+ *
+ * Diekspor agar bisa diuji tanpa benar-benar membuka koneksi.
+ *
+ * @returns {import('mysql2/promise').PoolOptions}
+ */
+export function bacaKonfigurasi() {
+  const pakaiSsl = process.env.DB_SSL === 'true';
+
   return {
     host: process.env.DB_HOST ?? '127.0.0.1',
     port: Number(process.env.DB_PORT ?? 3306),
@@ -15,6 +24,19 @@ function bacaKonfigurasi() {
     password: process.env.DB_PASSWORD ?? '',
     database: process.env.DB_NAME ?? 'waroengku_dev',
     connectionLimit: Number(process.env.DB_POOL_SIZE ?? 10),
+
+    ...(pakaiSsl ? { ssl: { rejectUnauthorized: process.env.DB_SSL_VERIFY !== 'false' } } : {}),
+
+    // MySQL 8 mengautentikasi pengguna dengan caching_sha2_password. Bila
+    // koneksi tidak memakai TLS, driver harus meminta kunci publik server
+    // lebih dulu, dan mysql2 menolak melakukannya secara bawaan karena kunci
+    // itu bisa dipalsukan pihak di tengah jalur jaringan. Tanpa izin ini
+    // koneksi gagal dengan PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED — termasuk pada
+    // MySQL 8 yang baru dipasang dengan pengguna berkatasandi.
+    //
+    // Izin ini hanya dibuka ketika TLS tidak dipakai. Jika DB_SSL=true,
+    // kunci publik tidak diperlukan sehingga permintaannya tetap ditutup.
+    allowPublicKeyRetrieval: !pakaiSsl,
   };
 }
 

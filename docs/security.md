@@ -123,6 +123,11 @@ hidrasi secara inline. Menghapusnya memerlukan nonce per permintaan — belum di
 - `SESSION_SECRET` wajib diganti; nilai contoh di `.env.example` sengaja dibuat jelas-jelas palsu.
 - Akun demo dari seed hanya untuk pengembangan. Menjalankan seed di produksi berarti kata sandi
   pemilik diketahui publik.
+- Koneksi basis data memakai TLS bila `DB_SSL=true`. Selama TLS tidak aktif, driver diizinkan
+  mengambil kunci publik server (`allowPublicKeyRetrieval`) karena MySQL 8 memakai
+  `caching_sha2_password`. Konsekuensinya, pada jaringan tanpa TLS pihak di tengah jalur bisa
+  memalsukan kunci tersebut dan menangkap kata sandi basis data. Karena itu, untuk server yang
+  diakses lewat jaringan publik, aktifkan `DB_SSL=true` agar izin itu otomatis ditutup.
 
 ## Yang belum dikerjakan
 
@@ -134,6 +139,7 @@ hidrasi secara inline. Menghapusnya memerlukan nonce per permintaan — belum di
 | Pembatas login in-memory | Tidak berlaku lintas instance | Pindah ke Redis bila multi-instance |
 | Tanpa enkripsi kolom di tingkat basis data | Siapa pun dengan akses MySQL bisa membaca data | Andalkan kontrol akses basis data + enkripsi disk |
 | Tanpa audit perubahan langsung di basis data | Perubahan manual tidak terdeteksi aplikasi | Pemeriksa konsistensi stok membantu mendeteksi |
+| Koneksi basis data tanpa TLS secara bawaan | Kata sandi basis data bisa disadap di jaringan tidak tepercaya | Aktifkan `DB_SSL=true` bila basis data diakses lewat jaringan publik |
 
 ## Melaporkan masalah keamanan
 

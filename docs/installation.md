@@ -128,7 +128,7 @@ Buka <http://localhost:4321>. Anda akan diarahkan ke halaman masuk.
 
 ```bash
 npm run lint        # harus tanpa keluaran
-npm test            # 109 uji unit + integrasi
+npm test            # 113 uji unit + integrasi
 npm run build       # menghasilkan dist/
 ```
 
@@ -158,6 +158,12 @@ MySQL belum berjalan. Di Windows dengan Laragon/XAMPP, jalankan layanan MySQL-ny
 
 **`ER_ACCESS_DENIED_ERROR`**
 Kredensial salah atau pengguna belum diberi hak atas basis data. Ulangi `GRANT ALL PRIVILEGES`.
+
+**`PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`**
+MySQL 8 mengautentikasi dengan `caching_sha2_password`. Bila koneksi tidak memakai TLS, driver
+harus mengambil kunci publik server lebih dulu. Aplikasi sudah mengizinkannya secara otomatis
+selama `DB_SSL` tidak diaktifkan, jadi galat ini biasanya muncul pada skrip atau alat lain yang
+membuka koneksi sendiri. Untuk server yang mewajibkan enkripsi, setel `DB_SSL=true`.
 
 **`Table 'waroengku_dev.users' doesn't exist`**
 Migrasi belum dijalankan. Jalankan `npm run db:migrate`.
