@@ -15,7 +15,7 @@ import {
   units,
   users,
 } from '../db/schema.js';
-import { AppError, NotFoundError } from '../lib/errors.js';
+import { AppError, NotFoundError, periksaSkema } from '../lib/errors.js';
 import { dariSen, formatRupiah, keMili, keSen, kaliUang } from '../lib/money.js';
 import { akhirHariJakarta, awalHariJakarta, hariIniJakarta, keTanggalJakarta } from '../lib/dates.js';
 import { catatAktivitas } from './activity.service.js';
@@ -93,7 +93,7 @@ async function akunKasUntuk(klien, metode) {
  * @param {{ip?: string}} meta
  */
 export async function buatPembelian(input, pengguna, meta = {}) {
-  const data = skemaPembelian.parse(input);
+  const data = periksaSkema(skemaPembelian, input);
   const db = getDb();
 
   return db.transaction(async (tx) => {

@@ -27,6 +27,31 @@ export class ValidationError extends AppError {
   }
 }
 
+/**
+ * Menjalankan validasi skema Zod dan mengubah kegagalannya menjadi
+ * ValidationError, supaya pesan per kolom bisa ditampilkan di formulir.
+ *
+ * Tanpa ini, ZodError mentah akan dianggap kesalahan server (500) sehingga
+ * pengguna hanya melihat "Terjadi kesalahan pada server".
+ *
+ * @template T
+ * @param {{ safeParse: (nilai: unknown) => {success: true, data: T} | {success: false, error: {issues: Array<{path: (string|number)[], message: string}>}} }} skema
+ * @param {unknown} input
+ * @returns {T}
+ */
+export function periksaSkema(skema, input) {
+  const hasil = skema.safeParse(input);
+  if (hasil.success) return hasil.data;
+
+  /** @type {Record<string,string>} */
+  const fieldErrors = {};
+  for (const isu of hasil.error.issues) {
+    const kunci = isu.path.length ? isu.path.join('.') : '_';
+    if (!fieldErrors[kunci]) fieldErrors[kunci] = isu.message;
+  }
+  throw new ValidationError(fieldErrors);
+}
+
 export class NotFoundError extends AppError {
   constructor(pesan = 'Data tidak ditemukan.') {
     super(pesan, { status: 404, kode: 'tidak_ditemukan' });

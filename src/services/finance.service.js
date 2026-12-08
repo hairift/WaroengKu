@@ -9,7 +9,7 @@ import {
   expenses,
   users,
 } from '../db/schema.js';
-import { AppError, NotFoundError } from '../lib/errors.js';
+import { AppError, NotFoundError, periksaSkema } from '../lib/errors.js';
 import { dariSen, formatRupiah, keSen } from '../lib/money.js';
 import { akhirHariJakarta, awalHariJakarta, hariIniJakarta } from '../lib/dates.js';
 import { catatAktivitas } from './activity.service.js';
@@ -103,7 +103,7 @@ async function pilihAkun(klien, metode, cashAccountId) {
  * @param {string} [ip]
  */
 export async function catatPengeluaran(input, pengguna, ip) {
-  const data = skemaPengeluaran.parse(input);
+  const data = periksaSkema(skemaPengeluaran, input);
   const db = getDb();
 
   return db.transaction(async (tx) => {

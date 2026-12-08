@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { getDb } from '../db/client.js';
 import { users } from '../db/schema.js';
-import { ConflictError, ForbiddenError, NotFoundError, AppError } from '../lib/errors.js';
+import { ConflictError, ForbiddenError, NotFoundError, AppError, periksaSkema } from '../lib/errors.js';
 import {
   hashKataSandi,
   periksaKekuatanKataSandi,
@@ -77,7 +77,7 @@ export async function autentikasi(email, kataSandi) {
  * @param {{id: number}} admin
  */
 export async function buatPengguna(input, admin) {
-  const data = skemaPenggunaBaru.parse(input);
+  const data = periksaSkema(skemaPenggunaBaru, input);
 
   const masalahSandi = periksaKekuatanKataSandi(data.kataSandi);
   if (masalahSandi) throw new AppError(masalahSandi, { fieldErrors: { kataSandi: masalahSandi } });
@@ -111,7 +111,7 @@ export async function buatPengguna(input, admin) {
  * @param {{id: number}} admin
  */
 export async function ubahPengguna(id, input, admin) {
-  const data = skemaUbahPengguna.parse(input);
+  const data = periksaSkema(skemaUbahPengguna, input);
   const db = getDb();
 
   const [pengguna] = await db.select().from(users).where(eq(users.id, id)).limit(1);

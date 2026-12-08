@@ -20,7 +20,6 @@ import { bayarPiutang } from '../../src/services/customer.service.js';
 import { sesuaikanStok } from '../../src/services/inventory.service.js';
 import { labaRugi, ringkasanPenjualan } from '../../src/services/report.service.js';
 import { cashMovements, receivables } from '../../src/db/schema.js';
-import { keSen } from '../../src/lib/money.js';
 import { hariIniJakarta } from '../../src/lib/dates.js';
 
 let ctx;
@@ -67,12 +66,17 @@ describe('pengeluaran', () => {
   });
 
   it('menolak pengeluaran tanpa keterangan', async () => {
+    // Validasi gagal dilaporkan sebagai ValidationError dengan galat per kolom,
+    // bukan pesan teknis dari pustaka validasi.
     await expect(
       catatPengeluaran(
         { keterangan: '', jumlah: '1000.00', tanggal: hariIniJakarta(), metode: 'tunai' },
         ctx.pengguna,
       ),
-    ).rejects.toThrow(/keterangan/i);
+    ).rejects.toMatchObject({
+      status: 422,
+      fieldErrors: expect.objectContaining({ keterangan: expect.any(String) }),
+    });
   });
 });
 

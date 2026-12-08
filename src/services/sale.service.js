@@ -17,7 +17,7 @@ import {
   units,
   users,
 } from '../db/schema.js';
-import { AppError, NotFoundError } from '../lib/errors.js';
+import { AppError, NotFoundError, periksaSkema } from '../lib/errors.js';
 import { dariSen, formatRupiah, keMili, keSen, kaliUang } from '../lib/money.js';
 import { awalHariJakarta, akhirHariJakarta, hariIniJakarta, keTanggalJakarta } from '../lib/dates.js';
 import { catatAktivitas } from './activity.service.js';
@@ -225,7 +225,7 @@ async function hitungKeranjang(klien, items) {
  * @returns {Promise<{id: number, nomorNota: string, totalSen: number, kembalianSen: number, sisaTagihanSen: number}>}
  */
 export async function buatPenjualan(input, pengguna, meta = {}) {
-  const data = skemaPenjualan.parse(input);
+  const data = periksaSkema(skemaPenjualan, input);
   const toko = await ambilToko();
   const db = getDb();
 

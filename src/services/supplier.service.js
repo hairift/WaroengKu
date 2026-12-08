@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { and, asc, desc, eq, isNull, like, or, sql } from 'drizzle-orm';
 import { getDb } from '../db/client.js';
 import { debtPayments, payables, purchases, suppliers } from '../db/schema.js';
-import { ConflictError, NotFoundError } from '../lib/errors.js';
+import { ConflictError, NotFoundError, periksaSkema } from '../lib/errors.js';
 import { keSen } from '../lib/money.js';
 
 const skemaSupplier = z.object({
@@ -65,7 +65,7 @@ export async function ambilSupplier(id) {
  * @param {object} input
  */
 export async function buatSupplier(input) {
-  const data = skemaSupplier.parse(input);
+  const data = periksaSkema(skemaSupplier, input);
   const [hasil] = await getDb().insert(suppliers).values({
     nama: data.nama,
     kontak: data.kontak || null,
@@ -82,7 +82,7 @@ export async function buatSupplier(input) {
  * @param {object} input
  */
 export async function ubahSupplier(id, input) {
-  const data = skemaSupplier.parse(input);
+  const data = periksaSkema(skemaSupplier, input);
   await ambilSupplier(id);
   await getDb()
     .update(suppliers)

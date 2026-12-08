@@ -3,7 +3,7 @@ import { and, desc, eq } from 'drizzle-orm';
 import { getDb } from '../../../db/client.js';
 import { heldCarts } from '../../../db/schema.js';
 import { bacaJson, responsSukses } from '../../../lib/http.js';
-import { keResponsError, AppError } from '../../../lib/errors.js';
+import { keResponsError, AppError, periksaSkema } from '../../../lib/errors.js';
 import { pastikanIzin } from '../../../lib/auth/guard.js';
 import { IZIN } from '../../../lib/permissions.js';
 
@@ -44,7 +44,7 @@ export async function GET({ locals }) {
 export async function POST({ request, locals }) {
   try {
     pastikanIzin(locals.pengguna, IZIN.KASIR_GUNAKAN);
-    const data = skemaTahan.parse(await bacaJson(request));
+    const data = periksaSkema(skemaTahan, await bacaJson(request));
     const [hasil] = await getDb()
       .insert(heldCarts)
       .values({

@@ -10,7 +10,7 @@ import {
   salePayments,
   sales,
 } from '../db/schema.js';
-import { AppError, ConflictError, NotFoundError } from '../lib/errors.js';
+import { AppError, ConflictError, NotFoundError, periksaSkema } from '../lib/errors.js';
 import { dariSen, formatRupiah, keSen } from '../lib/money.js';
 import { catatAktivitas } from './activity.service.js';
 
@@ -89,7 +89,7 @@ export async function ambilPelanggan(id) {
  * @param {object} input
  */
 export async function buatPelanggan(input) {
-  const data = skemaPelanggan.parse(input);
+  const data = periksaSkema(skemaPelanggan, input);
   const [hasil] = await getDb().insert(customers).values({
     nama: data.nama,
     telepon: data.telepon || null,
@@ -106,7 +106,7 @@ export async function buatPelanggan(input) {
  * @param {object} input
  */
 export async function ubahPelanggan(id, input) {
-  const data = skemaPelanggan.parse(input);
+  const data = periksaSkema(skemaPelanggan, input);
   await ambilPelanggan(id);
   await getDb()
     .update(customers)

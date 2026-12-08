@@ -10,7 +10,7 @@ import {
   units,
   users,
 } from '../db/schema.js';
-import { AppError, ConflictError, NotFoundError } from '../lib/errors.js';
+import { AppError, ConflictError, NotFoundError, periksaSkema } from '../lib/errors.js';
 import { dariSen, keSen, marginPersen } from '../lib/money.js';
 import { catatAktivitas } from './activity.service.js';
 import { catatMutasi } from './inventory.service.js';
@@ -43,11 +43,8 @@ const idOpsional = z.preprocess(
 const idSatuanWajib = z.preprocess(
   (nilai) => (nilai === '' || nilai === null || nilai === undefined || nilai === '0' ? undefined : nilai),
   z.coerce
-    .number({
-      required_error: 'Pilih satuan dasar produk',
-      invalid_type_error: 'Satuan dasar tidak valid',
-    })
-    .int()
+    .number({ error: 'Pilih satuan dasar produk' })
+    .int('Pilih satuan dasar produk')
     .positive('Pilih satuan dasar produk'),
 );
 
@@ -344,7 +341,7 @@ function buatSkuOtomatis(nama) {
  * @param {string} [ip]
  */
 export async function buatProduk(input, pengguna, ip) {
-  const data = skemaProduk.parse(input);
+  const data = periksaSkema(skemaProduk, input);
   const db = getDb();
 
   return db.transaction(async (tx) => {
@@ -416,7 +413,7 @@ export async function buatProduk(input, pengguna, ip) {
  * @param {string} [ip]
  */
 export async function ubahProduk(id, input, pengguna, ip) {
-  const data = skemaProduk.parse(input);
+  const data = periksaSkema(skemaProduk, input);
   const db = getDb();
 
   return db.transaction(async (tx) => {
@@ -551,7 +548,7 @@ export async function aktifkanProduk(id, pengguna, ip) {
  * @param {{nama: string, deskripsi?: string}} input
  */
 export async function buatKategori(input) {
-  const data = skemaKategori.parse(input);
+  const data = periksaSkema(skemaKategori, input);
   const [duplikat] = await getDb()
     .select({ id: categories.id })
     .from(categories)
@@ -573,14 +570,13 @@ export async function buatKategori(input) {
  * @param {{id: number}} pengguna
  */
 export async function tambahSatuanProduk(productId, input, pengguna) {
-  const data = z
-    .object({
-      unitId: z.coerce.number().int().positive(),
-      faktorKonversi: angkaQty,
-      hargaJual: angkaUang,
-      barcode: z.string().trim().max(80).optional().default(''),
-    })
-    .parse(input);
+  const skemaSatuanTambahan = z.object({
+    unitId: z.coerce.number().int().positive(),
+    faktorKonversi: angkaQty,
+    hargaJual: angkaUang,
+    barcode: z.string().trim().max(80).optional().default(''),
+  });
+  const data = periksaSkema(skemaSatuanTambahan, input);
 
   if (keSen(data.faktorKonversi) <= 0) {
     throw new AppError('Faktor konversi harus lebih dari 0.', { fieldErrors: { faktorKonversi: 'Harus > 0' } });
