@@ -1,0 +1,25 @@
+# Normalisasi akhir baris.
+# Repositori memakai LF agar konsisten di Windows, Linux, dan CI.
+* text=auto eol=lf
+
+# Berkas biner tidak boleh diubah akhir barisnya.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.zip binary
+
+# Berkas yang memang harus CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Berkas shell harus LF.
+*.sh text eol=lf
