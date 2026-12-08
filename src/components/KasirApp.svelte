@@ -698,7 +698,8 @@
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           {#each daftarProduk as produk (produk.id)}
             {@const habis = produk.lacakStok && Number(produk.stok) <= 0}
-            {@const menipis = produk.lacakStok && Number(produk.stok) > 0 && Number(produk.stok) <= 5}
+            {@const menipis =
+              produk.lacakStok && Number(produk.stok) > 0 && Number(produk.stok) <= Number(produk.stokMinimal)}
             {@const labelStok = !produk.lacakStok
               ? ''
               : habis

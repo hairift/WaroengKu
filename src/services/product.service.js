@@ -206,6 +206,7 @@ export async function cariProdukKasir(filter = {}) {
       barcode: products.barcode,
       hargaJual: products.hargaJual,
       stok: products.stok,
+      stokMinimal: products.stokMinimal,
       lacakStok: products.lacakStok,
       fotoPath: products.fotoPath,
       namaKategori: categories.nama,
