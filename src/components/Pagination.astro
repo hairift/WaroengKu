@@ -1,0 +1,70 @@
+---
+import { Icon } from 'astro-icon/components';
+
+const { halaman = 1, total = 0, perHalaman = 20, parameter = {} } = Astro.props;
+
+const jumlahHalaman = Math.max(1, Math.ceil(total / perHalaman));
+if (jumlahHalaman <= 1) {
+  return null;
+}
+
+function urlUntuk(nomor) {
+  const params = new URLSearchParams();
+  for (const [kunci, nilai] of Object.entries(parameter)) {
+    if (nilai !== undefined && nilai !== null && nilai !== '') params.set(kunci, String(nilai));
+  }
+  params.set('halaman', String(nomor));
+  return `${Astro.url.pathname}?${params.toString()}`;
+}
+
+const mulai = (halaman - 1) * perHalaman + 1;
+const selesai = Math.min(total, halaman * perHalaman);
+
+const nomorTampil = [];
+const batas = 1;
+for (let i = 1; i <= jumlahHalaman; i += 1) {
+  if (i === 1 || i === jumlahHalaman || Math.abs(i - halaman) <= batas) nomorTampil.push(i);
+  else if (nomorTampil[nomorTampil.length - 1] !== '...') nomorTampil.push('...');
+}
+---
+
+<nav class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3" aria-label="Navigasi halaman">
+  <p class="text-[12px] text-muted">
+    Menampilkan <span class="angka font-semibold text-ink">{mulai}-{selesai}</span> dari
+    <span class="angka font-semibold text-ink">{total}</span> data
+  </p>
+  <div class="flex items-center gap-1">
+    <a
+      href={urlUntuk(Math.max(1, halaman - 1))}
+      class:list={['tombol tombol-sekunder !px-2 !py-1.5', halaman === 1 ? 'pointer-events-none opacity-40' : '']}
+      aria-label="Halaman sebelumnya"
+    >
+      <Icon name="lucide:chevron-left" class="h-4 w-4" stroke-width={2} />
+    </a>
+    {nomorTampil.map((nomor) =>
+      nomor === '...' ? (
+        <span class="px-1.5 text-[12px] text-muted">…</span>
+      ) : (
+        <a
+          href={urlUntuk(nomor)}
+          aria-current={nomor === halaman ? 'page' : undefined}
+          class:list={[
+            'grid h-8 min-w-8 place-items-center rounded-md border px-1.5 text-[12.5px] font-semibold',
+            nomor === halaman
+              ? 'border-navy-900 bg-navy-900 text-white'
+              : 'border-line bg-surface text-ink hover:bg-canvas',
+          ]}
+        >
+          {nomor}
+        </a>
+      ),
+    )}
+    <a
+      href={urlUntuk(Math.min(jumlahHalaman, halaman + 1))}
+      class:list={['tombol tombol-sekunder !px-2 !py-1.5', halaman === jumlahHalaman ? 'pointer-events-none opacity-40' : '']}
+      aria-label="Halaman berikutnya"
+    >
+      <Icon name="lucide:chevron-right" class="h-4 w-4" stroke-width={2} />
+    </a>
+  </div>
+</nav>

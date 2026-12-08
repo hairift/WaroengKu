@@ -1,0 +1,287 @@
+---
+import { Icon } from 'astro-icon/components';
+import AppLayout from '../../../layouts/AppLayout.astro';
+import Badge from '../../../components/Badge.astro';
+import Alert from '../../../components/Alert.astro';
+import { jaga } from '../../../lib/auth/guard.js';
+import { IZIN, punyaIzin } from '../../../lib/permissions.js';
+import { ambilPenjualan, batalkanPenjualan, returPenjualan } from '../../../services/sale.service.js';
+import { formatRupiah, formatQty, keMili } from '../../../lib/money.js';
+import { formatTanggalWaktu, formatTanggal, hariTerlambat } from '../../../lib/dates.js';
+import { formKeObjek, ipKlien } from '../../../lib/http.js';
+import { pesanAman, AppError } from '../../../lib/errors.js';
+
+const sesi = await jaga(Astro, [IZIN.PENJUALAN_LIHAT]);
+if (sesi.redirect) return sesi.redirect;
+
+const id = Number(Astro.params.id);
+let galat = '';
+let sukses = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const data = formKeObjek(form);
+  const aksi = String(data.aksi ?? '');
+
+  try {
+    if (aksi === 'batalkan') {
+      if (!punyaIzin(sesi.pengguna.peran, IZIN.PENJUALAN_BATAL)) {
+        throw new AppError('Hanya pemilik atau admin yang boleh membatalkan transaksi.', { status: 403 });
+      }
+      const alasan = String(data.alasan ?? '').trim();
+      if (alasan.length < 3) throw new AppError('Alasan pembatalan wajib diisi minimal 3 karakter.');
+      const hasil = await batalkanPenjualan(id, { alasan, pengguna: sesi.pengguna, ip: ipKlien(Astro.request) });
+      return Astro.redirect(`/app/penjualan/${id}?ok=${encodeURIComponent(`Nota ${hasil.nomorNota} dibatalkan.`)}`);
+    }
+
+    if (aksi === 'retur') {
+      if (!punyaIzin(sesi.pengguna.peran, IZIN.PENJUALAN_BATAL)) {
+        throw new AppError('Hanya pemilik atau admin yang boleh memproses retur.', { status: 403 });
+      }
+      const items = [];
+      for (const [kunci, nilai] of Object.entries(data)) {
+        if (!kunci.startsWith('qty_')) continue;
+        if (keMili(String(nilai)) <= 0) continue;
+        items.push({ saleItemId: Number(kunci.replace('qty_', '')), qty: String(nilai) });
+      }
+      const hasil = await returPenjualan(id, {
+        items,
+        alasan: String(data.alasanRetur ?? ''),
+        kembalikanUang: data.kembalikanUang === 'on',
+        pengguna: sesi.pengguna,
+        ip: ipKlien(Astro.request),
+      });
+      return Astro.redirect(`/app/penjualan/${id}?ok=${encodeURIComponent(`Retur ${hasil.nomorRetur} dicatat.`)}`);
+    }
+
+    throw new AppError('Aksi tidak dikenali.');
+  } catch (error) {
+    galat = pesanAman(error);
+  }
+}
+
+if (Astro.url.searchParams.get('ok')) sukses = Astro.url.searchParams.get('ok');
+
+const penjualan = await ambilPenjualan(id);
+const bolehBatalkan = punyaIzin(sesi.pengguna.peran, IZIN.PENJUALAN_BATAL);
+const sudahDiretur = penjualan.retur.reduce((total, r) => total + Number(r.total), 0);
+const labelStatus = {
+  lunas: { teks: 'Lunas', nada: 'sukses' },
+  sebagian: { teks: 'Dibayar sebagian', nada: 'peringatan' },
+  belum_bayar: { teks: 'Belum dibayar', nada: 'bahaya' },
+};
+---
+
+<AppLayout
+  judul={`Nota ${penjualan.nomorNota}`}
+  remah={[{ label: 'Riwayat Penjualan', href: '/app/penjualan' }, { label: penjualan.nomorNota }]}
+  lebar="lebar"
+>
+  <div slot="aksi-header" class="flex items-center gap-2">
+    <a href={`/nota/${penjualan.id}`} class="tombol tombol-sekunder">
+      <Icon name="lucide:printer" class="h-4 w-4" stroke-width={2} />
+      Nota
+    </a>
+  </div>
+
+  <div class="space-y-3">
+    {sukses && <Alert jenis="sukses" pesan={sukses} />}
+    {galat && <Alert jenis="bahaya" pesan={galat} />}
+
+    {penjualan.status === 'dibatalkan' && (
+      <Alert jenis="peringatan" judul="Transaksi dibatalkan">
+        Alasan: {penjualan.alasanBatal ?? '-'}. Stok sudah dikembalikan dan kas sudah disesuaikan.
+      </Alert>
+    )}
+
+    <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div class="kartu overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+          <div>
+            <p class="angka text-[13px] font-semibold text-navy-900">{formatTanggalWaktu(penjualan.tanggal)}</p>
+            <p class="text-[11.5px] text-muted">Kasir: {penjualan.namaKasir ?? '-'}</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            {penjualan.status === 'dibatalkan' ? (
+              <Badge nada="bahaya" label="Dibatalkan" />
+            ) : (
+              <Badge nada={labelStatus[penjualan.statusPembayaran]?.nada} label={labelStatus[penjualan.statusPembayaran]?.teks} />
+            )}
+            <Badge nada="netral" label={penjualan.metodePembayaran} />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="tabel">
+            <thead>
+              <tr>
+                <th>Barang</th>
+                <th class="text-right">Qty</th>
+                <th class="text-right">Harga</th>
+                <th class="text-right">Diskon</th>
+                <th class="text-right">Jumlah</th>
+              </tr>
+            </thead>
+            <tbody>
+              {penjualan.item.map((item) => (
+                <tr>
+                  <td>
+                    <p class="font-medium text-ink">{item.namaProduk}</p>
+                    <p class="text-[11px] text-muted">{item.satuan}</p>
+                  </td>
+                  <td class="angka text-right">{formatQty(item.qty)}</td>
+                  <td class="angka text-right">{formatRupiah(item.hargaSatuan)}</td>
+                  <td class="angka text-right">{Number(item.diskon) > 0 ? `−${formatRupiah(item.diskon)}` : '-'}</td>
+                  <td class="angka text-right font-semibold">{formatRupiah(item.totalBaris)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="border-t border-line px-4 py-3">
+          <dl class="ml-auto max-w-xs space-y-1 text-[12.5px]">
+            <div class="flex justify-between"><dt class="text-muted">Subtotal</dt><dd class="angka">{formatRupiah(penjualan.subtotal)}</dd></div>
+            <div class="flex justify-between"><dt class="text-muted">Diskon</dt><dd class="angka">−{formatRupiah(penjualan.diskon)}</dd></div>
+            {Number(penjualan.pajak) > 0 && (
+              <div class="flex justify-between"><dt class="text-muted">Pajak</dt><dd class="angka">{formatRupiah(penjualan.pajak)}</dd></div>
+            )}
+            <div class="flex justify-between border-t border-line pt-1 text-[14px] font-bold">
+              <dt>Total</dt><dd class="angka">{formatRupiah(penjualan.total)}</dd>
+            </div>
+            <div class="flex justify-between"><dt class="text-muted">Dibayar</dt><dd class="angka">{formatRupiah(penjualan.dibayar)}</dd></div>
+            {Number(penjualan.sisaTagihan) > 0 && (
+              <div class="flex justify-between font-semibold text-[#8f2626]">
+                <dt>Sisa tagihan</dt><dd class="angka">{formatRupiah(penjualan.sisaTagihan)}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
+
+        {penjualan.catatan && (
+          <div class="border-t border-line bg-canvas px-4 py-2.5 text-[12px] text-muted">
+            <span class="font-semibold text-ink">Catatan kasir:</span> {penjualan.catatan}
+          </div>
+        )}
+      </div>
+
+      <div class="space-y-3">
+        <div class="kartu p-4">
+          <h2 class="text-[13px] font-bold text-navy-900">Pelanggan</h2>
+          {penjualan.namaPelanggan ? (
+            <div class="mt-1.5">
+              <a href={`/app/pelanggan/${penjualan.customerId}`} class="text-[13px] font-semibold text-brand-700 hover:underline">
+                {penjualan.namaPelanggan}
+              </a>
+              {penjualan.teleponPelanggan && <p class="text-[11.5px] text-muted">{penjualan.teleponPelanggan}</p>}
+            </div>
+          ) : (
+            <p class="mt-1.5 text-[12px] text-muted">Penjualan tanpa nama (pelanggan umum).</p>
+          )}
+
+          {penjualan.piutang && (
+            <div class="mt-3 rounded-lg border border-[#f3e0b5] bg-warning-soft px-3 py-2">
+              <p class="text-[11.5px] font-semibold text-[#7a5209]">Masih ada utang pelanggan</p>
+              <p class="angka text-[15px] font-bold text-[#7a5209]">
+                {formatRupiah(Number(penjualan.piutang.total) - Number(penjualan.piutang.dibayar))}
+              </p>
+              {penjualan.piutang.jatuhTempo && (
+                <p class="text-[11px] text-[#7a5209]/80">
+                  Jatuh tempo {formatTanggal(penjualan.piutang.jatuhTempo)}
+                  {hariTerlambat(penjualan.piutang.jatuhTempo) > 0 ? ` · terlambat ${hariTerlambat(penjualan.piutang.jatuhTempo)} hari` : ''}
+                </p>
+              )}
+              <a href="/app/piutang" class="mt-1.5 inline-block text-[11.5px] font-semibold text-[#7a5209] underline">
+                Catat pembayaran
+              </a>
+            </div>
+          )}
+        </div>
+
+        <div class="kartu p-4">
+          <h2 class="text-[13px] font-bold text-navy-900">Pembayaran</h2>
+          {penjualan.pembayaran.length === 0 ? (
+            <p class="mt-1.5 text-[12px] text-muted">Belum ada pembayaran tunai/transfer.</p>
+          ) : (
+            <ul class="mt-1.5 space-y-1.5">
+              {penjualan.pembayaran.map((bayar) => (
+                <li class="flex items-center justify-between text-[12.5px]">
+                  <span class="capitalize text-muted">{bayar.metode} · {bayar.namaAkun ?? '-'}</span>
+                  <span class="angka font-semibold">{formatRupiah(bayar.jumlah)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {penjualan.retur.length > 0 && (
+          <div class="kartu p-4">
+            <h2 class="text-[13px] font-bold text-navy-900">Retur</h2>
+            <p class="mt-1 text-[11.5px] text-muted">Total nilai retur {formatRupiah(sudahDiretur)}</p>
+            <ul class="mt-1.5 space-y-1">
+              {penjualan.retur.map((r) => (
+                <li class="flex justify-between text-[12px]">
+                  <span>{r.nomorRetur}</span>
+                  <span class="angka">{formatRupiah(r.total)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {bolehBatalkan && penjualan.status === 'selesai' && (
+          <div class="kartu divide-y divide-line">
+            <details class="group">
+              <summary class="cursor-pointer list-none px-4 py-3 text-[12.5px] font-semibold text-navy-900 hover:bg-canvas">
+                Retur sebagian barang
+              </summary>
+              <form method="POST" class="space-y-2 px-4 pb-4">
+                <input type="hidden" name="aksi" value="retur" />
+                <p class="text-[11.5px] text-muted">Isi jumlah yang dikembalikan. Kosongkan bila tidak diretur.</p>
+                {penjualan.item.map((item) => (
+                  <div class="flex items-center gap-2">
+                    <label for={`qty_${item.id}`} class="min-w-0 flex-1 text-[12px]">
+                      <span class="block truncate font-medium text-ink">{item.namaProduk}</span>
+                      <span class="text-[10.5px] text-muted">Dibeli {formatQty(item.qty)} {item.satuan}</span>
+                    </label>
+                    <input
+                      id={`qty_${item.id}`}
+                      name={`qty_${item.id}`}
+                      class="input-form angka !w-20 !py-1 !text-[12px]"
+                      inputmode="decimal"
+                      placeholder="0"
+                    />
+                  </div>
+                ))}
+                <div>
+                  <label for="alasanRetur" class="label-form !text-[11px]">Alasan retur</label>
+                  <input id="alasanRetur" name="alasanRetur" class="input-form !py-1.5 !text-[12px]" placeholder="Barang rusak, salah kirim…" />
+                </div>
+                <label class="flex items-center gap-2 text-[12px]">
+                  <input type="checkbox" name="kembalikanUang" checked class="h-3.5 w-3.5" />
+                  Kembalikan uang ke pembeli
+                </label>
+                <button type="submit" class="tombol tombol-sekunder w-full">Simpan retur</button>
+              </form>
+            </details>
+
+            <details class="group">
+              <summary class="cursor-pointer list-none px-4 py-3 text-[12.5px] font-semibold text-[#8f2626] hover:bg-danger-soft">
+                Batalkan transaksi
+              </summary>
+              <form method="POST" class="space-y-2 px-4 pb-4" onsubmit="return confirm('Batalkan nota ini? Stok akan dikembalikan dan kas disesuaikan.');">
+                <input type="hidden" name="aksi" value="batalkan" />
+                <label for="alasan" class="label-form !text-[11px]">Alasan pembatalan</label>
+                <input id="alasan" name="alasan" required minlength="3" class="input-form !py-1.5 !text-[12px]" placeholder="Salah input, pelanggan batal…" />
+                <p class="text-[11px] leading-snug text-muted">
+                  Nota yang piutangnya sudah dicicil tidak bisa dibatalkan. Gunakan retur sebagian.
+                </p>
+                <button type="submit" class="tombol tombol-bahaya w-full">Batalkan nota</button>
+              </form>
+            </details>
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+</AppLayout>

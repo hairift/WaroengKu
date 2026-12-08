@@ -1,0 +1,25 @@
+---
+import { Icon } from 'astro-icon/components';
+
+const {
+  ikon = 'inbox',
+  judul = 'Belum ada data',
+  pesan = '',
+  aksiLabel = '',
+  aksiHref = '',
+} = Astro.props;
+---
+
+<div class="flex flex-col items-center justify-center px-6 py-12 text-center">
+  <span class="grid h-11 w-11 place-items-center rounded-full bg-canvas text-muted" aria-hidden="true">
+    <Icon name={`lucide:${ikon}`} class="h-5 w-5" stroke-width={1.7} />
+  </span>
+  <p class="mt-3 text-sm font-semibold text-ink">{judul}</p>
+  {pesan && <p class="mt-1 max-w-sm text-[13px] leading-relaxed text-muted">{pesan}</p>}
+  {aksiLabel && aksiHref && (
+    <a href={aksiHref} class="tombol tombol-sekunder mt-4">
+      <Icon name="lucide:plus" class="h-4 w-4" stroke-width={2} />
+      {aksiLabel}
+    </a>
+  )}
+</div>

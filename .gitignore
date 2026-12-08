@@ -1,0 +1,49 @@
+# Dependensi
+node_modules/
+.pnpm-store/
+
+# Hasil build
+dist/
+.astro/
+.output/
+
+# Rahasia & konfigurasi lokal
+.env
+.env.*
+!.env.example
+*.local
+
+# Unggahan pengguna (foto produk, logo warung)
+storage/uploads/
+storage/uploads-test/
+
+# Basis data & cadangan lokal (migrasi di drizzle/ TETAP di-commit)
+/backup/
+/cadangan/
+/dumps/
+*.sql.gz
+
+# Hasil uji
+coverage/
+test-results/
+playwright-report/
+blob-report/
+.tmp/
+
+# Berkas sementara pengembangan
+wk-cookies.txt
+cek.sh
+nota2.html
+*.log
+
+# Sistem operasi & editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Cache alat
+.eslintcache
+.vite/

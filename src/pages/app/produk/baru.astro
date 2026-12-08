@@ -1,0 +1,51 @@
+---
+import AppLayout from '../../../layouts/AppLayout.astro';
+import FormProduk from '../../../components/FormProduk.astro';
+import Alert from '../../../components/Alert.astro';
+import { jaga } from '../../../lib/auth/guard.js';
+import { IZIN } from '../../../lib/permissions.js';
+import { buatProduk, daftarKategori, daftarSatuan, daftarSupplierRingkas } from '../../../services/product.service.js';
+import { simpanFotoProduk } from '../../../lib/upload.js';
+import { formKeObjek } from '../../../lib/http.js';
+import { pesanAman } from '../../../lib/errors.js';
+
+const sesi = await jaga(Astro, [IZIN.PRODUK_KELOLA]);
+if (sesi.redirect) return sesi.redirect;
+
+let galat = '';
+let fieldErrors = {};
+let nilai = {};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  nilai = formKeObjek(form);
+  try {
+    const foto = form.get('foto');
+    if (foto instanceof File && foto.size > 0) {
+      nilai.fotoPath = await simpanFotoProduk(foto);
+    }
+    const id = await buatProduk(nilai, sesi.pengguna, Astro.clientAddress);
+    return Astro.redirect(`/app/produk/${id}?ok=${encodeURIComponent('Produk berhasil ditambahkan.')}`);
+  } catch (error) {
+    galat = pesanAman(error);
+    fieldErrors = error?.fieldErrors ?? {};
+  }
+}
+
+const [kategori, satuan, supplier] = await Promise.all([daftarKategori(), daftarSatuan(), daftarSupplierRingkas()]);
+---
+
+<AppLayout judul="Produk baru" remah={[{ label: 'Produk', href: '/app/produk' }, { label: 'Produk baru' }]}>
+  <div class="space-y-3">
+    {galat && <Alert jenis="bahaya" pesan={galat} />}
+    <FormProduk
+      kategori={kategori}
+      satuan={satuan}
+      supplier={supplier}
+      nilai={nilai}
+      fieldErrors={fieldErrors}
+      aksi="/app/produk/baru"
+      tombol="Simpan produk"
+    />
+  </div>
+</AppLayout>

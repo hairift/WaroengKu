@@ -1,0 +1,18 @@
+---
+import AppLayout from '../layouts/AppLayout.astro';
+import EmptyState from '../components/EmptyState.astro';
+
+Astro.response.status = 403;
+---
+
+<AppLayout judul="Akses ditolak" remah={[{ label: 'Akses ditolak' }]}>
+  <div class="kartu">
+    <EmptyState
+      ikon="shield-x"
+      judul="Anda tidak memiliki akses ke halaman ini"
+      pesan="Peran akun Anda tidak mencakup fitur ini. Hubungi pemilik warung bila Anda memang membutuhkan akses."
+      aksiLabel="Kembali ke dashboard"
+      aksiHref="/app"
+    />
+  </div>
+</AppLayout>

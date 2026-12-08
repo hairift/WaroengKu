@@ -1,0 +1,244 @@
+---
+import { Icon } from 'astro-icon/components';
+import AppLayout from '../../../layouts/AppLayout.astro';
+import Photo from '../../../components/Photo.astro';
+import Badge from '../../../components/Badge.astro';
+import EmptyState from '../../../components/EmptyState.astro';
+import Pagination from '../../../components/Pagination.astro';
+import Alert from '../../../components/Alert.astro';
+import { jaga } from '../../../lib/auth/guard.js';
+import { IZIN, punyaIzin } from '../../../lib/permissions.js';
+import {
+  daftarProduk,
+  daftarKategori,
+  ringkasanProduk,
+  imporProdukCsv,
+  dataEksporProduk,
+} from '../../../services/product.service.js';
+import { formatRupiah, formatQty, marginPersen } from '../../../lib/money.js';
+import { buatCsv, responsCsv } from '../../../lib/http.js';
+import { pesanAman } from '../../../lib/errors.js';
+
+const sesi = await jaga(Astro, [IZIN.PRODUK_LIHAT]);
+if (sesi.redirect) return sesi.redirect;
+
+const parameter = Astro.url.searchParams;
+let galat = '';
+let sukses = '';
+
+// Ekspor CSV
+if (parameter.get('ekspor') === '1') {
+  const baris = await dataEksporProduk();
+  const csv = buatCsv(baris, [
+    { kunci: 'nama', judul: 'nama' },
+    { kunci: 'sku', judul: 'sku' },
+    { kunci: 'barcode', judul: 'barcode' },
+    { kunci: 'kategori', judul: 'kategori' },
+    { kunci: 'satuan', judul: 'satuan' },
+    { kunci: 'harga_beli', judul: 'harga_beli' },
+    { kunci: 'harga_jual', judul: 'harga_jual' },
+    { kunci: 'stok', judul: 'stok' },
+    { kunci: 'stok_minimal', judul: 'stok_minimal' },
+  ]);
+  return responsCsv(csv, `produk-waroengku-${new Date().toISOString().slice(0, 10)}.csv`);
+}
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const aksi = String(form.get('aksi') ?? '');
+  try {
+    if (!punyaIzin(sesi.pengguna.peran, IZIN.PRODUK_KELOLA)) {
+      throw new Error('Anda tidak memiliki akses untuk mengubah produk.');
+    }
+    if (aksi === 'impor') {
+      const file = form.get('berkas');
+      if (!(file instanceof File) || file.size === 0) {
+        throw new Error('Pilih file CSV terlebih dahulu.');
+      }
+      const teks = await file.text();
+      const hasil = await imporProdukCsv(teks, sesi.pengguna);
+      const pesan = `${hasil.berhasil} produk berhasil diimpor${hasil.gagal.length > 0 ? `, ${hasil.gagal.length} baris gagal` : ''}.`;
+      return Astro.redirect(`/app/produk?ok=${encodeURIComponent(pesan)}`);
+    }
+  } catch (error) {
+    galat = pesanAman(error);
+  }
+}
+
+if (parameter.get('ok')) sukses = parameter.get('ok');
+
+const halaman = Number(parameter.get('halaman') ?? 1);
+const cari = parameter.get('cari') ?? '';
+const kategoriId = parameter.get('kategori') ? Number(parameter.get('kategori')) : null;
+const status = parameter.get('status') ?? 'semua';
+
+const [hasil, kategori, ringkasan] = await Promise.all([
+  daftarProduk({ cari, categoryId: kategoriId, status, halaman, perHalaman: 20 }),
+  daftarKategori(),
+  ringkasanProduk(),
+]);
+
+const bolehKelola = punyaIzin(sesi.pengguna.peran, IZIN.PRODUK_KELOLA);
+
+/**
+ * Label status stok untuk tabel. Dihitung di luar markup karena operator "<="
+ * di dalam ekspresi JSX dibaca compiler sebagai awal tag.
+ * @param {{lacakStok: boolean, stok: string, stokMinimal: string, satuan: string|null}} produk
+ */
+function statusStok(produk) {
+  const jumlah = `${formatQty(produk.stok)} ${produk.satuan ?? ''}`.trim();
+  if (!produk.lacakStok) return { teks: 'Tanpa stok', nada: 'netral' };
+  if (Number(produk.stok) <= 0) return { teks: 'Habis', nada: 'bahaya' };
+  if (Number(produk.stok) <= Number(produk.stokMinimal)) return { teks: jumlah, nada: 'peringatan' };
+  return { teks: jumlah, nada: 'netral' };
+}
+---
+
+<AppLayout
+  judul="Produk"
+  deskripsi="Kelola daftar barang yang dijual: harga, stok, satuan, dan foto produk."
+  remah={[{ label: 'Produk' }]}
+  lebar="lebar"
+>
+  {bolehKelola && (
+    <a slot="aksi-header" href="/app/produk/baru" class="tombol tombol-utama">
+      <Icon name="lucide:plus" class="h-4 w-4" stroke-width={2} />
+      Produk baru
+    </a>
+  )}
+
+  <div class="space-y-3">
+    {sukses && <Alert jenis="sukses" pesan={sukses} />}
+    {galat && <Alert jenis="bahaya" pesan={galat} />}
+
+    <div class="grid gap-3 sm:grid-cols-3">
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Total produk</p>
+        <p class="angka text-[18px] font-bold text-navy-900">{ringkasan.total}</p>
+        <p class="text-[11px] text-muted">{ringkasan.aktif} produk aktif</p>
+      </div>
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Nilai stok (harga jual)</p>
+        <p class="angka text-[18px] font-bold text-navy-900">{formatRupiah(ringkasan.nilaiJualSen)}</p>
+      </div>
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Impor / ekspor</p>
+        <div class="mt-1 flex flex-wrap items-center gap-1.5">
+          <a href="/app/produk?ekspor=1" class="tombol tombol-sekunder !px-2 !py-1 text-[11.5px]">
+            <Icon name="lucide:download" class="h-3.5 w-3.5" stroke-width={2} /> CSV
+          </a>
+          {bolehKelola && (
+            <form method="POST" enctype="multipart/form-data" class="flex items-center gap-1">
+              <input type="hidden" name="aksi" value="impor" />
+              <input
+                type="file"
+                name="berkas"
+                accept=".csv,text/csv"
+                required
+                class="w-[120px] text-[10.5px] file:mr-1 file:rounded file:border file:border-line file:bg-surface file:px-1.5 file:py-0.5 file:text-[10.5px]"
+                aria-label="Pilih file CSV untuk impor"
+              />
+              <button type="submit" class="tombol tombol-sekunder !px-2 !py-1 text-[11.5px]">Impor</button>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+
+    <form method="GET" class="kartu flex flex-wrap items-end gap-2 p-3">
+      <div class="min-w-[180px] flex-1">
+        <label for="cari" class="label-form !text-[11px]">Cari produk</label>
+        <input id="cari" name="cari" value={cari} class="input-form !py-1.5" placeholder="Nama, SKU, atau barcode" />
+      </div>
+      <div>
+        <label for="kategori" class="label-form !text-[11px]">Kategori</label>
+        <select id="kategori" name="kategori" class="input-form !py-1.5">
+          <option value="">Semua kategori</option>
+          {kategori.map((k) => (
+            <option value={k.id} selected={kategoriId === k.id}>{k.nama}</option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label for="status" class="label-form !text-[11px]">Status</label>
+        <select id="status" name="status" class="input-form !py-1.5">
+          <option value="semua" selected={status === 'semua'}>Semua</option>
+          <option value="aktif" selected={status === 'aktif'}>Aktif</option>
+          <option value="nonaktif" selected={status === 'nonaktif'}>Nonaktif</option>
+        </select>
+      </div>
+      <button type="submit" class="tombol tombol-sekunder">
+        <Icon name="lucide:search" class="h-4 w-4" stroke-width={2} />
+        Cari
+      </button>
+    </form>
+
+    <div class="kartu overflow-hidden">
+      {hasil.baris.length === 0 ? (
+        <EmptyState
+          ikon="package"
+          judul="Belum ada produk"
+          pesan="Tambahkan produk pertama, atau impor daftar barang dari file CSV."
+          aksiLabel={bolehKelola ? 'Tambah produk' : ''}
+          aksiHref="/app/produk/baru"
+        />
+      ) : (
+        <div class="overflow-x-auto">
+          <table class="tabel">
+            <thead>
+              <tr>
+                <th>Produk</th>
+                <th>Kategori</th>
+                <th class="text-right">Harga beli</th>
+                <th class="text-right">Harga jual</th>
+                <th class="text-right">Margin</th>
+                <th class="text-right">Stok</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {hasil.baris.map((produk) => (
+                <tr>
+                  <td>
+                    <div class="flex items-center gap-2.5">
+                      <Photo fotoPath={produk.fotoPath} nama={produk.nama} kelas="h-9 w-9" />
+                      <div class="min-w-0">
+                        <a href={`/app/produk/${produk.id}`} class="block truncate text-[12.5px] font-semibold text-ink hover:text-brand-700">
+                          {produk.nama}
+                        </a>
+                        <p class="text-[11px] text-muted">
+                          {produk.sku}
+                          {produk.barcode ? ` · ${produk.barcode}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="text-[12px] text-muted">{produk.namaKategori ?? '-'}</td>
+                  <td class="angka text-right text-[12.5px]">{formatRupiah(produk.hargaBeli)}</td>
+                  <td class="angka text-right text-[12.5px] font-semibold">{formatRupiah(produk.hargaJual)}</td>
+                  <td class="angka text-right text-[12px] text-muted">{marginPersen(produk.hargaBeli, produk.hargaJual).toFixed(0)}%</td>
+                  <td class="text-right">
+                    <Badge nada={statusStok(produk).nada} label={statusStok(produk).teks} />
+                  </td>
+                  <td class="text-right">
+                    {produk.aktif ? (
+                      <Badge nada="sukses" label="Aktif" />
+                    ) : (
+                      <Badge nada="netral" label="Nonaktif" />
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <Pagination
+        halaman={hasil.halaman}
+        total={hasil.total}
+        perHalaman={hasil.perHalaman}
+        parameter={{ cari, kategori: kategoriId ?? '', status }}
+      />
+    </div>
+  </div>
+</AppLayout>

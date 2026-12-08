@@ -1,0 +1,219 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import Badge from '../../components/Badge.astro';
+import Alert from '../../components/Alert.astro';
+import EmptyState from '../../components/EmptyState.astro';
+import { jaga } from '../../lib/auth/guard.js';
+import { IZIN, punyaIzin } from '../../lib/permissions.js';
+import { daftarPiutang, bayarPiutang, agingPiutang } from '../../services/customer.service.js';
+import { formatRupiah } from '../../lib/money.js';
+import { formatTanggal, hariTerlambat } from '../../lib/dates.js';
+import { formKeObjek, ipKlien } from '../../lib/http.js';
+import { pesanAman, AppError } from '../../lib/errors.js';
+
+const sesi = await jaga(Astro, [IZIN.PIUTANG_LIHAT]);
+if (sesi.redirect) return sesi.redirect;
+
+const bolehKelola = punyaIzin(sesi.pengguna.peran, IZIN.PIUTANG_KELOLA);
+
+let galat = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const data = formKeObjek(form);
+  try {
+    if (!bolehKelola) throw new AppError('Anda tidak memiliki akses untuk mencatat pembayaran bon.', { status: 403 });
+    if (String(data.aksi) !== 'bayar') throw new AppError('Aksi tidak dikenali.');
+
+    const hasil = await bayarPiutang(Number(data.id), {
+      jumlah: String(data.jumlah ?? '0'),
+      metode: String(data.metode ?? 'tunai'),
+      catatan: String(data.catatan ?? ''),
+      pengguna: sesi.pengguna,
+      ip: ipKlien(Astro.request),
+    });
+
+    const pesan = hasil.lunas ? 'Bon pelanggan sudah lunas.' : `Pembayaran dicatat, sisa ${formatRupiah(hasil.sisaSen)}.`;
+    return Astro.redirect(`/app/piutang?ok=${encodeURIComponent(pesan)}`);
+  } catch (error) {
+    galat = pesanAman(error);
+  }
+}
+
+const sukses = Astro.url.searchParams.get('ok') ?? '';
+const status = Astro.url.searchParams.get('status') ?? 'belum_lunas';
+const cari = Astro.url.searchParams.get('cari') ?? '';
+
+const [daftar, aging] = await Promise.all([daftarPiutang({ status, cari }), agingPiutang()]);
+---
+
+<AppLayout
+  judul="Bon pelanggan"
+  deskripsi="Daftar tagihan pelanggan yang belum dibayar (piutang)."
+  remah={[{ label: 'Bon pelanggan' }]}
+  lebar="lebar"
+>
+  <div class="space-y-3">
+    {sukses && <Alert jenis="sukses" pesan={sukses} />}
+    {galat && <Alert jenis="bahaya" pesan={galat} />}
+
+    <div class="grid gap-3 sm:grid-cols-3">
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Total bon berjalan</p>
+        <p class="angka text-[18px] font-bold text-[#8f2626]">{formatRupiah(daftar.totalSisaSen)}</p>
+      </div>
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Bon belum lunas</p>
+        <p class="angka text-[18px] font-bold text-navy-900">{daftar.jumlahBelumLunas}</p>
+      </div>
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Lewat jatuh tempo</p>
+        <p class="angka text-[18px] font-bold text-[#7a5209]">{daftar.jumlahTerlambat}</p>
+      </div>
+    </div>
+
+    <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div class="space-y-3">
+        <form method="GET" class="kartu flex flex-wrap items-end gap-2 p-3">
+          <div class="min-w-[170px] flex-1">
+            <label for="cari" class="label-form !text-[11px]">Cari pelanggan</label>
+            <input id="cari" name="cari" value={cari} class="input-form !py-1.5 !text-[12px]" placeholder="Nama pelanggan" />
+          </div>
+          <div>
+            <label for="status" class="label-form !text-[11px]">Status</label>
+            <select id="status" name="status" class="input-form !py-1.5 !text-[12px]">
+              <option value="belum_lunas" selected={status === 'belum_lunas'}>Belum lunas</option>
+              <option value="semua" selected={status === 'semua'}>Semua</option>
+            </select>
+          </div>
+          <button type="submit" class="tombol tombol-sekunder">Terapkan</button>
+        </form>
+
+        <div class="kartu overflow-hidden">
+          {daftar.baris.length === 0 ? (
+            <EmptyState
+              ikon="wallet"
+              judul="Tidak ada bon"
+              pesan="Bon muncul saat pelanggan membayar sebagian atau memilih bayar nanti di kasir."
+            />
+          ) : (
+            <div class="overflow-x-auto">
+              <table class="tabel">
+                <thead>
+                  <tr>
+                    <th>Pelanggan</th>
+                    <th>Nota</th>
+                    <th class="text-right">Total</th>
+                    <th class="text-right">Sisa</th>
+                    <th>Umur</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {daftar.baris.map((baris) => {
+                    const terlambat = hariTerlambat(baris.jatuhTempo);
+                    return (
+                      <tr>
+                        <td>
+                          <a
+                            href={`/app/pelanggan/${baris.customerId}`}
+                            class="text-[12.5px] font-medium text-ink hover:text-brand-700"
+                          >
+                            {baris.namaPelanggan ?? '-'}
+                          </a>
+                          <p class="angka text-[11px] text-muted">{baris.teleponPelanggan ?? ''}</p>
+                        </td>
+                        <td>
+                          <a href={`/app/penjualan/${baris.saleId}`} class="angka text-[12px] font-semibold text-ink hover:text-brand-700">
+                            {baris.nomorNota ?? '-'}
+                          </a>
+                          <p class="text-[11px] text-muted">{formatTanggal(baris.dibuatPada)}</p>
+                        </td>
+                        <td class="angka text-right text-[12.5px]">{formatRupiah(baris.total)}</td>
+                        <td class="angka text-right text-[12.5px] font-semibold">{formatRupiah(baris.sisa)}</td>
+                        <td class="text-[11.5px]">
+                          <span class="inline-flex flex-wrap items-center gap-1">
+                            {baris.umurHari} hari
+                            {terlambat > 0 ? <Badge nada="bahaya" label={`telat ${terlambat}h`} /> : null}
+                          </span>
+                        </td>
+                        <td class="text-right">
+                          {bolehKelola && baris.status !== 'lunas' ? (
+                            <details class="relative">
+                              <summary class="tombol tombol-sekunder cursor-pointer list-none !px-2 !py-1 text-[11.5px]">
+                                Terima bayar
+                              </summary>
+                              <div class="absolute right-0 z-20 mt-1 w-64 rounded-lg border border-line bg-surface p-3 shadow-lg">
+                                <form method="POST" class="space-y-2">
+                                  <input type="hidden" name="aksi" value="bayar" />
+                                  <input type="hidden" name="id" value={baris.id} />
+                                  <div>
+                                    <label for={`jumlah-${baris.id}`} class="label-form !text-[10.5px]">Jumlah diterima</label>
+                                    <input
+                                      id={`jumlah-${baris.id}`}
+                                      name="jumlah"
+                                      inputmode="decimal"
+                                      required
+                                      class="input-form angka !py-1 !text-[12px]"
+                                      placeholder={formatRupiah(baris.sisa).replace('Rp ', '')}
+                                    />
+                                  </div>
+                                  <div>
+                                    <label for={`metode-${baris.id}`} class="label-form !text-[10.5px]">Metode</label>
+                                    <select id={`metode-${baris.id}`} name="metode" class="input-form !py-1 !text-[12px]">
+                                      <option value="tunai">Tunai</option>
+                                      <option value="transfer">Transfer</option>
+                                      <option value="qris">QRIS</option>
+                                    </select>
+                                  </div>
+                                  <button type="submit" class="tombol tombol-utama w-full !py-1.5 text-[12px]">
+                                    Simpan pembayaran
+                                  </button>
+                                </form>
+                              </div>
+                            </details>
+                          ) : (
+                            <Badge nada={baris.status === 'lunas' ? 'sukses' : 'peringatan'} label={baris.status === 'lunas' ? 'Lunas' : 'Sebagian'} />
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="kartu">
+          <div class="border-b border-line px-4 py-3">
+            <h2 class="text-[13px] font-bold text-navy-900">Umur bon</h2>
+            <p class="text-[11px] text-muted">Berapa lama bon belum dibayar</p>
+          </div>
+          {aging.length === 0 ? (
+            <p class="px-4 py-4 text-[12px] text-muted">Tidak ada bon berjalan.</p>
+          ) : (
+            <ul class="divide-y divide-line">
+              {aging.map((baris) => (
+                <li class="flex items-center justify-between px-4 py-2.5">
+                  <div>
+                    <p class="text-[12px] font-medium text-ink">{baris.kelompok}</p>
+                    <p class="text-[11px] text-muted">{baris.jumlah} bon</p>
+                  </div>
+                  <p class="angka text-[12.5px] font-semibold">{formatRupiah(baris.sisaSen)}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <Alert jenis="info" judul="Pembayaran bon bukan penjualan baru">
+          Saat pelanggan membayar bon, uang masuk dicatat sebagai penerimaan piutang. Omzet tidak bertambah
+          lagi sehingga laporan penjualan tetap akurat.
+        </Alert>
+      </div>
+    </div>
+  </div>
+</AppLayout>

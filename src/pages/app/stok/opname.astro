@@ -1,0 +1,146 @@
+---
+import { Icon } from 'astro-icon/components';
+import AppLayout from '../../../layouts/AppLayout.astro';
+import Alert from '../../../components/Alert.astro';
+import { jaga } from '../../../lib/auth/guard.js';
+import { IZIN } from '../../../lib/permissions.js';
+import { daftarProdukUntukStok, opnameStok } from '../../../services/inventory.service.js';
+import { formatQty } from '../../../lib/money.js';
+import { formKeObjek, ipKlien } from '../../../lib/http.js';
+import { pesanAman } from '../../../lib/errors.js';
+
+const sesi = await jaga(Astro, [IZIN.STOK_KELOLA]);
+if (sesi.redirect) return sesi.redirect;
+
+let galat = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const data = formKeObjek(form);
+
+  try {
+    const items = [];
+    for (const [kunci, nilai] of Object.entries(data)) {
+      if (!kunci.startsWith('qty_')) continue;
+      const teks = String(nilai ?? '').trim();
+      if (teks === '') continue;
+      items.push({ productId: Number(kunci.replace('qty_', '')), stokFisik: teks });
+    }
+
+    if (items.length === 0) {
+      throw new Error('Isi jumlah fisik minimal satu produk.');
+    }
+
+    const hasil = await opnameStok({
+      items,
+      catatan: String(data.catatan ?? 'Stock opname'),
+      pengguna: sesi.pengguna,
+      ip: ipKlien(Astro.request),
+    });
+
+    return Astro.redirect(
+      `/app/stok?ok=${encodeURIComponent(
+        hasil.disesuaikan === 0
+          ? 'Tidak ada selisih stok, semua sudah sesuai.'
+          : `${hasil.disesuaikan} produk disesuaikan dari hasil opname.`,
+      )}`,
+    );
+  } catch (error) {
+    galat = pesanAman(error);
+  }
+}
+
+const cari = Astro.url.searchParams.get('cari') ?? '';
+const semua = await daftarProdukUntukStok();
+const produk = cari
+  ? semua.filter((p) => p.nama.toLowerCase().includes(cari.toLowerCase()) || (p.sku ?? '').toLowerCase().includes(cari.toLowerCase()))
+  : semua;
+---
+
+<AppLayout
+  judul="Stock opname"
+  deskripsi="Hitung ulang barang fisik dan sesuaikan catatan stok."
+  remah={[{ label: 'Stok', href: '/app/stok' }, { label: 'Stock opname' }]}
+  lebar="lebar"
+>
+  <div class="space-y-3">
+    {galat && <Alert jenis="bahaya" pesan={galat} />}
+
+    <Alert jenis="info" judul="Cara memakai halaman ini">
+      Isi kolom <span class="font-semibold">Stok fisik</span> dengan hasil hitungan Anda. Barang yang tidak
+      dihitung boleh dikosongkan. Selisih akan dicatat sebagai mutasi "stock opname" sehingga riwayat stok
+      tetap lengkap.
+    </Alert>
+
+    <form method="GET" class="kartu flex flex-wrap items-end gap-2 p-3">
+      <div class="min-w-[200px] flex-1">
+        <label for="cari" class="label-form !text-[11px]">Cari produk</label>
+        <input id="cari" name="cari" value={cari} class="input-form !py-1.5" placeholder="Nama atau SKU" />
+      </div>
+      <button type="submit" class="tombol tombol-sekunder">
+        <Icon name="lucide:search" class="h-4 w-4" stroke-width={2} />
+        Cari
+      </button>
+      {cari && <a href="/app/stok/opname" class="tombol tombol-halus">Tampilkan semua</a>}
+    </form>
+
+    <form method="POST" class="kartu overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+        <div>
+          <h2 class="text-[13px] font-bold text-navy-900">Daftar hitung fisik</h2>
+          <p class="text-[11.5px] text-muted">{produk.length} produk ditampilkan</p>
+        </div>
+        <div class="w-full max-w-[260px]">
+          <label for="catatan" class="label-form !text-[11px]">Catatan opname</label>
+          <input id="catatan" name="catatan" class="input-form !py-1.5 !text-[12px]" value="Stock opname" />
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="tabel">
+          <thead>
+            <tr>
+              <th>Produk</th>
+              <th class="text-right">Stok tercatat</th>
+              <th class="text-right">Stok fisik</th>
+            </tr>
+          </thead>
+          <tbody>
+            {produk.map((baris) => (
+              <tr>
+                <td>
+                  <a href={`/app/produk/${baris.id}`} class="text-[12.5px] font-medium text-ink hover:text-brand-700">
+                    {baris.nama}
+                  </a>
+                  <p class="text-[11px] text-muted">{baris.sku ?? '-'}</p>
+                </td>
+                <td class="angka text-right text-[12.5px] text-muted">
+                  {formatQty(baris.stok)} {baris.satuan ?? ''}
+                </td>
+                <td class="text-right">
+                  <input
+                    name={`qty_${baris.id}`}
+                    inputmode="decimal"
+                    class="input-form angka !w-24 !py-1 !text-right !text-[12px]"
+                    placeholder={formatQty(baris.stok)}
+                    aria-label={`Stok fisik ${baris.nama}`}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3">
+        <p class="text-[11.5px] text-muted">
+          Kosongkan kolom bila barang belum dihitung. Hanya selisih yang dicatat.
+        </p>
+        <div class="flex items-center gap-2">
+          <a href="/app/stok" class="tombol tombol-sekunder">Batal</a>
+          <button type="submit" class="tombol tombol-utama">Simpan hasil opname</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</AppLayout>

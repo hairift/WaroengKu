@@ -1,0 +1,228 @@
+---
+import { Icon } from 'astro-icon/components';
+import '../styles/global.css';
+import { navigasiUntuk } from '../lib/navigation.js';
+import { punyaIzin, LABEL_PERAN } from '../lib/permissions.js';
+import { ambilToko } from '../services/settings.service.js';
+
+const {
+  judul = 'WaroengKu',
+  deskripsi = '',
+  remah = [],
+  lebar = 'normal',
+} = Astro.props;
+
+const pengguna = Astro.locals.pengguna;
+const kelompokMenu = pengguna ? navigasiUntuk(pengguna.peran, punyaIzin) : [];
+const toko = await ambilToko();
+const jalurAktif = Astro.url.pathname;
+
+function menuAktif(href) {
+  if (href === '/app') return jalurAktif === '/app';
+  return jalurAktif === href || jalurAktif.startsWith(`${href}/`);
+}
+
+const inisial = (pengguna?.nama ?? 'W')
+  .split(' ')
+  .map((k) => k[0])
+  .slice(0, 2)
+  .join('')
+  .toUpperCase();
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#172B4D" />
+    <meta name="robots" content="noindex" />
+    <title>{judul} · WaroengKu</title>
+    {deskripsi && <meta name="description" content={deskripsi} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:image" content="/og-waroengku.png" />
+    <meta property="og:title" content={`${judul} · WaroengKu`} />
+    <meta property="og:type" content="website" />
+  </head>
+  <body class="min-h-screen">
+    <a
+      href="#konten-utama"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:shadow-lg"
+    >
+      Lewati ke konten utama
+    </a>
+
+    <div class="flex min-h-screen">
+      <!-- Sidebar desktop -->
+      <aside
+        id="sidebar"
+        class="tanpa-cetak fixed inset-y-0 left-0 z-40 w-[264px] -translate-x-full border-r border-line bg-surface transition-transform duration-200 lg:static lg:translate-x-0"
+        aria-label="Navigasi utama"
+      >
+        <div class="flex h-16 items-center gap-2.5 border-b border-line px-4">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-line bg-cream">
+            <img src="/logo/waroengku-icon.svg" alt="Logo WaroengKu" width="26" height="26" class="h-[26px] w-[26px]" />
+          </span>
+          <div class="min-w-0 leading-tight">
+            <span class="block text-[15px] font-extrabold tracking-tight text-navy-900">WaroengKu</span>
+            <span class="block truncate text-[11px] font-medium text-muted" title={toko.nama}>{toko.nama}</span>
+          </div>
+        </div>
+
+        <nav class="h-[calc(100vh-4rem)] overflow-y-auto px-3 pb-24 pt-4">
+          {kelompokMenu.map((kelompok) => (
+            <div class="mb-5">
+              <p class="mb-1.5 px-2 text-[10px] font-bold uppercase tracking-[0.08em] text-muted/80">{kelompok.judul}</p>
+              <ul class="space-y-0.5">
+                {kelompok.item.map((menu) => (
+                  <li>
+                    <a
+                      href={menu.href}
+                      aria-current={menuAktif(menu.href) ? 'page' : undefined}
+                      class:list={[
+                        'group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors',
+                        menuAktif(menu.href)
+                          ? 'bg-brand-50 text-navy-900'
+                          : 'text-muted hover:bg-canvas hover:text-ink',
+                      ]}
+                    >
+                      <Icon
+                        name={`lucide:${menu.ikon}`}
+                        class:list={[
+                          'h-[17px] w-[17px] shrink-0',
+                          menuAktif(menu.href) ? 'text-brand-600' : 'text-muted/80 group-hover:text-navy-600',
+                        ]}
+                        stroke-width={1.8}
+                      />
+                      <span class="truncate">{menu.label}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        <div class="absolute inset-x-0 bottom-0 border-t border-line bg-surface p-3">
+          <div class="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
+            <span
+              class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-navy-900 text-[11px] font-bold text-white"
+              aria-hidden="true">{inisial}</span
+            >
+            <div class="min-w-0 flex-1 leading-tight">
+              <p class="truncate text-[13px] font-semibold text-ink">{pengguna?.nama}</p>
+              <p class="text-[11px] text-muted">{LABEL_PERAN[pengguna?.peran ?? 'kasir']}</p>
+            </div>
+            <form method="POST" action="/keluar">
+              <button
+                type="submit"
+                class="rounded-md p-1.5 text-muted transition-colors hover:bg-danger-soft hover:text-danger"
+                title="Keluar dari akun"
+                aria-label="Keluar dari akun"
+              >
+                <Icon name="lucide:log-out" class="h-4 w-4" stroke-width={1.8} />
+              </button>
+            </form>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Latar gelap untuk drawer mobile -->
+      <div id="latar-sidebar" class="tanpa-cetak fixed inset-0 z-30 hidden bg-navy-900/40 lg:hidden"></div>
+
+      <div class="flex min-w-0 flex-1 flex-col">
+        <!-- Header -->
+        <header class="tanpa-cetak sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur">
+          <div class="flex h-16 items-center gap-3 px-4 sm:px-6">
+            <button
+              id="tombol-sidebar"
+              type="button"
+              class="rounded-lg p-2 text-ink hover:bg-canvas lg:hidden"
+              aria-label="Buka menu navigasi"
+              aria-controls="sidebar"
+              aria-expanded="false"
+            >
+              <Icon name="lucide:menu" class="h-5 w-5" stroke-width={1.8} />
+            </button>
+
+            <a href="/app" class="sm:hidden" aria-label="WaroengKu — beranda">
+              <img src="/logo/waroengku-icon.svg" alt="" width="26" height="26" class="h-[26px] w-[26px]" />
+            </a>
+
+            <div class="min-w-0 flex-1">
+              {remah.length > 0 && (
+                <nav aria-label="Breadcrumb" class="mb-0.5 hidden sm:block">
+                  <ol class="flex items-center gap-1.5 text-[11px] text-muted">
+                    <li><a href="/app" class="hover:text-ink">WaroengKu</a></li>
+                    {remah.map((r, i) => (
+                      <li class="flex items-center gap-1.5">
+                        <Icon name="lucide:chevron-right" class="h-3 w-3" stroke-width={2} />
+                        {r.href && i < remah.length - 1 ? (
+                          <a href={r.href} class="hover:text-ink">{r.label}</a>
+                        ) : (
+                          <span class="text-ink">{r.label}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                </nav>
+              )}
+              <h1 class="truncate text-[17px] font-bold text-navy-900">{judul}</h1>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <slot name="aksi-header" />
+              <a
+                href="/app/kasir"
+                class="tombol tombol-navy hidden sm:inline-flex"
+                aria-label="Buka halaman kasir"
+              >
+                <Icon name="lucide:shopping-cart" class="h-4 w-4" stroke-width={1.9} />
+                Kasir
+              </a>
+            </div>
+          </div>
+        </header>
+
+        <main id="konten-utama" class="flex-1 px-4 py-5 sm:px-6 sm:py-6">
+          <div class:list={['mx-auto', lebar === 'lebar' ? 'max-w-[1500px]' : 'max-w-[1180px]']}>
+            {deskripsi && <p class="mb-5 max-w-2xl text-sm text-muted">{deskripsi}</p>}
+            <slot />
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script is:inline>
+      // Drawer navigasi untuk layar kecil. Tanpa framework agar halaman tetap ringan.
+      (function () {
+        const tombol = document.getElementById('tombol-sidebar');
+        const sidebar = document.getElementById('sidebar');
+        const latar = document.getElementById('latar-sidebar');
+        if (!tombol || !sidebar || !latar) return;
+
+        function buka() {
+          sidebar.classList.remove('-translate-x-full');
+          latar.classList.remove('hidden');
+          tombol.setAttribute('aria-expanded', 'true');
+        }
+        function tutup() {
+          sidebar.classList.add('-translate-x-full');
+          latar.classList.add('hidden');
+          tombol.setAttribute('aria-expanded', 'false');
+        }
+
+        tombol.addEventListener('click', function () {
+          if (sidebar.classList.contains('-translate-x-full')) buka();
+          else tutup();
+        });
+        latar.addEventListener('click', tutup);
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') tutup();
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,342 @@
+---
+import { Icon } from 'astro-icon/components';
+import AppLayout from '../../../layouts/AppLayout.astro';
+import FormProduk from '../../../components/FormProduk.astro';
+import Alert from '../../../components/Alert.astro';
+import Badge from '../../../components/Badge.astro';
+import { jaga } from '../../../lib/auth/guard.js';
+import { IZIN, punyaIzin } from '../../../lib/permissions.js';
+import {
+  ambilProduk,
+  ubahProduk,
+  aktifkanProduk,
+  nonaktifkanProduk,
+  tambahSatuanProduk,
+  hapusSatuanProduk,
+  daftarKategori,
+  daftarSatuan,
+  daftarSupplierRingkas,
+  riwayatHarga,
+} from '../../../services/product.service.js';
+import { simpanFotoProduk } from '../../../lib/upload.js';
+import { formatRupiah, formatQty, kaliUang, keSen, marginPersen } from '../../../lib/money.js';
+import { formatTanggalWaktu } from '../../../lib/dates.js';
+import { formKeObjek, ipKlien } from '../../../lib/http.js';
+import { AppError, pesanAman } from '../../../lib/errors.js';
+
+const sesi = await jaga(Astro, [IZIN.PRODUK_LIHAT]);
+if (sesi.redirect) return sesi.redirect;
+
+const id = Number(Astro.params.id);
+const bolehKelola = punyaIzin(sesi.pengguna.peran, IZIN.PRODUK_KELOLA);
+
+let galat = '';
+let sukses = '';
+let fieldErrors = {};
+let nilai = {};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const data = formKeObjek(form);
+  const aksi = String(data.aksi ?? 'ubah');
+
+  try {
+    if (!bolehKelola) {
+      throw new AppError('Anda tidak memiliki akses untuk mengubah produk.', { status: 403 });
+    }
+
+    if (aksi === 'satuan') {
+      await tambahSatuanProduk(id, data, sesi.pengguna);
+      return Astro.redirect(`/app/produk/${id}?ok=${encodeURIComponent('Satuan penjualan ditambahkan.')}`);
+    }
+
+    if (aksi === 'hapus_satuan') {
+      await hapusSatuanProduk(id, Number(data.satuanId));
+      return Astro.redirect(`/app/produk/${id}?ok=${encodeURIComponent('Satuan penjualan dihapus.')}`);
+    }
+
+    if (aksi === 'nonaktifkan') {
+      await nonaktifkanProduk(id, sesi.pengguna, ipKlien(Astro.request));
+      return Astro.redirect(`/app/produk/${id}?ok=${encodeURIComponent('Produk dinonaktifkan dan tidak muncul di kasir.')}`);
+    }
+
+    if (aksi === 'aktifkan') {
+      await aktifkanProduk(id, sesi.pengguna, ipKlien(Astro.request));
+      return Astro.redirect(`/app/produk/${id}?ok=${encodeURIComponent('Produk diaktifkan kembali.')}`);
+    }
+
+    // Form utama (tanpa field "aksi") diperlakukan sebagai perubahan produk.
+    nilai = data;
+    const foto = form.get('foto');
+    if (foto instanceof File && foto.size > 0) {
+      nilai.fotoPath = await simpanFotoProduk(foto);
+    }
+    await ubahProduk(id, nilai, sesi.pengguna, ipKlien(Astro.request));
+    return Astro.redirect(`/app/produk/${id}?ok=${encodeURIComponent('Perubahan produk disimpan.')}`);
+  } catch (error) {
+    galat = pesanAman(error);
+    fieldErrors = error?.fieldErrors ?? {};
+  }
+}
+
+if (Astro.url.searchParams.get('ok')) sukses = Astro.url.searchParams.get('ok');
+
+let produk;
+try {
+  produk = await ambilProduk(id);
+} catch {
+  return Astro.redirect(`/app/produk?ok=${encodeURIComponent('Produk tidak ditemukan.')}`);
+}
+
+const [kategori, satuan, supplier, riwayat] = await Promise.all([
+  daftarKategori(),
+  daftarSatuan(),
+  daftarSupplierRingkas(),
+  riwayatHarga(id, 6),
+]);
+
+const stokMili = formatQty(produk.stok);
+const nilaiStokSen = kaliUang(produk.stok, produk.hargaBeli);
+const margin = marginPersen(produk.hargaBeli, produk.hargaJual);
+const stokMenipis = produk.lacakStok && Number(produk.stok) <= Number(produk.stokMinimal);
+const stokHabis = produk.lacakStok && Number(produk.stok) <= 0;
+
+const opsiSatuanTersedia = satuan.filter(
+  (s) => s.id !== produk.satuanDasarId && !produk.satuanTambahan.some((t) => t.unitId === s.id),
+);
+---
+
+<AppLayout
+  judul={produk.nama}
+  deskripsi="Ubah harga, satuan, foto, dan status produk."
+  remah={[{ label: 'Produk', href: '/app/produk' }, { label: produk.nama }]}
+  lebar="lebar"
+>
+  <div slot="aksi-header" class="flex items-center gap-2">
+    <a href={`/app/stok?produk=${produk.id}`} class="tombol tombol-sekunder">
+      <Icon name="lucide:layers" class="h-4 w-4" stroke-width={2} />
+      Kartu stok
+    </a>
+  </div>
+
+  <div class="space-y-3">
+    {sukses && <Alert jenis="sukses" pesan={sukses} />}
+    {galat && <Alert jenis="bahaya" pesan={galat} />}
+
+    {!produk.aktif && (
+      <Alert jenis="peringatan" judul="Produk nonaktif">
+        Produk ini tidak muncul di halaman kasir. Data penjualan lama tetap tersimpan.
+      </Alert>
+    )}
+
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Stok saat ini</p>
+        {produk.lacakStok ? (
+          <>
+            <p class="angka text-[18px] font-bold text-navy-900">
+              {stokMili} <span class="text-[12px] font-medium text-muted">{produk.satuanDasarKode ?? ''}</span>
+            </p>
+            <p class="text-[11px] text-muted">
+              {stokHabis ? 'Stok habis' : stokMenipis ? 'Sudah mencapai batas minimal' : `Minimal ${formatQty(produk.stokMinimal)}`}
+            </p>
+          </>
+        ) : (
+          <>
+            <p class="text-[18px] font-bold text-navy-900">Tidak dilacak</p>
+            <p class="text-[11px] text-muted">Produk jasa atau barang tanpa hitungan stok.</p>
+          </>
+        )}
+      </div>
+
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Nilai stok (harga beli)</p>
+        <p class="angka text-[18px] font-bold text-navy-900">{formatRupiah(nilaiStokSen)}</p>
+        <p class="text-[11px] text-muted">Stok × harga beli terakhir</p>
+      </div>
+
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Margin keuntungan</p>
+        <p class="angka text-[18px] font-bold text-navy-900">{margin.toFixed(0)}%</p>
+        <p class="text-[11px] text-muted">{formatRupiah(keSen(produk.hargaJual) - keSen(produk.hargaBeli))} per {produk.satuanDasarKode ?? 'unit'}</p>
+      </div>
+
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Terakhir diperbarui</p>
+        <p class="text-[13px] font-semibold text-navy-900">{formatTanggalWaktu(produk.diperbaruiPada)}</p>
+        <p class="text-[11px] text-muted">{produk.aktif ? 'Aktif dijual' : 'Tidak dijual'}</p>
+      </div>
+    </div>
+
+    <FormProduk
+      produk={produk}
+      kategori={kategori}
+      satuan={satuan}
+      supplier={supplier}
+      nilai={nilai}
+      fieldErrors={fieldErrors}
+      aksi={`/app/produk/${produk.id}`}
+      tombol="Simpan perubahan"
+    />
+
+    <div class="grid gap-3 lg:grid-cols-2">
+      <div class="kartu">
+        <div class="flex items-center justify-between border-b border-line px-4 py-3">
+          <h2 class="text-[13px] font-bold text-navy-900">Satuan penjualan</h2>
+          <Badge nada="netral" label={`${produk.satuanTambahan.length} tambahan`} />
+        </div>
+
+        <div class="px-4 py-3">
+          <p class="text-[11.5px] leading-relaxed text-muted">
+            Satuan tambahan berguna saat barang dijual per dus, karton, atau ikat. Harga jual pada satuan
+            tambahan dipakai apa adanya, bukan hasil konversi otomatis.
+          </p>
+
+          {produk.satuanTambahan.length === 0 ? (
+            <p class="mt-2 rounded-lg border border-dashed border-line px-3 py-2.5 text-[12px] text-muted">
+              Belum ada satuan tambahan. Produk hanya dijual per {produk.satuanDasarKode ?? 'satuan dasar'}.
+            </p>
+          ) : (
+            <ul class="mt-2 divide-y divide-line">
+              {produk.satuanTambahan.map((satuanItem) => (
+                <li class="flex items-center justify-between gap-2 py-2">
+                  <div class="min-w-0">
+                    <p class="text-[12.5px] font-semibold text-ink">
+                      1 {satuanItem.kode} = {formatQty(satuanItem.faktorKonversi)} {produk.satuanDasarKode ?? ''}
+                    </p>
+                    <p class="text-[11px] text-muted">
+                      Harga jual {formatRupiah(satuanItem.hargaJual)}
+                      {satuanItem.barcode ? ` · ${satuanItem.barcode}` : ''}
+                    </p>
+                  </div>
+                  {bolehKelola && (
+                    <form method="POST" onsubmit="return confirm('Hapus satuan ini? Transaksi lama tidak terpengaruh.');">
+                      <input type="hidden" name="aksi" value="hapus_satuan" />
+                      <input type="hidden" name="satuanId" value={satuanItem.id} />
+                      <button type="submit" class="tombol tombol-halus !px-2 !py-1 text-[11px] text-danger">Hapus</button>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {bolehKelola && opsiSatuanTersedia.length > 0 && (
+          <details class="border-t border-line">
+            <summary class="cursor-pointer list-none px-4 py-2.5 text-[12.5px] font-semibold text-navy-900 hover:bg-canvas">
+              Tambah satuan penjualan
+            </summary>
+            <form method="POST" class="space-y-2 px-4 pb-4">
+              <input type="hidden" name="aksi" value="satuan" />
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="unitId" class="label-form !text-[11px]">Satuan</label>
+                  <select id="unitId" name="unitId" required class="input-form !py-1.5 !text-[12px]">
+                    <option value="">Pilih satuan</option>
+                    {opsiSatuanTersedia.map((s) => (
+                      <option value={s.id}>{s.nama} ({s.kode})</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label for="faktorKonversi" class="label-form !text-[11px]">
+                    Isi per satuan
+                  </label>
+                  <input
+                    id="faktorKonversi"
+                    name="faktorKonversi"
+                    inputmode="decimal"
+                    required
+                    class="input-form angka !py-1.5 !text-[12px]"
+                    placeholder="12"
+                  />
+                </div>
+                <div>
+                  <label for="hargaJualSatuan" class="label-form !text-[11px]">Harga jual</label>
+                  <input
+                    id="hargaJualSatuan"
+                    name="hargaJual"
+                    inputmode="decimal"
+                    class="input-form angka !py-1.5 !text-[12px]"
+                    placeholder="0"
+                  />
+                </div>
+                <div>
+                  <label for="barcodeSatuan" class="label-form !text-[11px]">Barcode</label>
+                  <input id="barcodeSatuan" name="barcode" class="input-form !py-1.5 !text-[12px]" placeholder="Opsional" />
+                </div>
+              </div>
+              <p class="bantuan">Contoh: satuan "dus", isi 12, berarti 1 dus = 12 {produk.satuanDasarKode ?? 'pcs'}.</p>
+              <button type="submit" class="tombol tombol-sekunder w-full">Tambah satuan</button>
+            </form>
+          </details>
+        )}
+      </div>
+
+      <div class="kartu">
+        <div class="border-b border-line px-4 py-3">
+          <h2 class="text-[13px] font-bold text-navy-900">Riwayat harga</h2>
+        </div>
+
+        {riwayat.length === 0 ? (
+          <p class="px-4 py-4 text-[12px] text-muted">
+            Belum ada perubahan harga. Setiap perubahan harga beli atau harga jual akan tercatat di sini.
+          </p>
+        ) : (
+          <ul class="divide-y divide-line">
+            {riwayat.map((baris) => (
+              <li class="px-4 py-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-[12px] text-muted">{formatTanggalWaktu(baris.dibuatPada)}</p>
+                  <p class="text-[11px] text-muted">{baris.namaPengguna ?? 'Sistem'}</p>
+                </div>
+                <div class="mt-1 grid grid-cols-2 gap-2 text-[12px]">
+                  <div>
+                    <p class="text-[10.5px] uppercase tracking-wide text-muted">Harga beli</p>
+                    <p class="angka">
+                      <span class="text-muted line-through">{formatRupiah(baris.hargaBeliLama)}</span>
+                      <span class="mx-1 text-muted">→</span>
+                      <span class="font-semibold text-ink">{formatRupiah(baris.hargaBeliBaru)}</span>
+                    </p>
+                  </div>
+                  <div>
+                    <p class="text-[10.5px] uppercase tracking-wide text-muted">Harga jual</p>
+                    <p class="angka">
+                      <span class="text-muted line-through">{formatRupiah(baris.hargaJualLama)}</span>
+                      <span class="mx-1 text-muted">→</span>
+                      <span class="font-semibold text-ink">{formatRupiah(baris.hargaJualBaru)}</span>
+                    </p>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+
+    {bolehKelola && (
+      <div class="kartu p-4">
+        <h2 class="text-[13px] font-bold text-navy-900">Status produk</h2>
+        <p class="mt-1 text-[12px] leading-relaxed text-muted">
+          Produk tidak pernah dihapus permanen supaya nota dan laporan lama tetap bisa dibuka. Menonaktifkan
+          produk hanya menyembunyikannya dari halaman kasir.
+        </p>
+        <div class="mt-3">
+          {produk.aktif ? (
+            <form method="POST" onsubmit="return confirm('Nonaktifkan produk ini? Produk tidak akan muncul di kasir.');">
+              <input type="hidden" name="aksi" value="nonaktifkan" />
+              <button type="submit" class="tombol tombol-bahaya">Nonaktifkan produk</button>
+            </form>
+          ) : (
+            <form method="POST">
+              <input type="hidden" name="aksi" value="aktifkan" />
+              <button type="submit" class="tombol tombol-sekunder">Aktifkan kembali</button>
+            </form>
+          )}
+        </div>
+      </div>
+    )}
+  </div>
+</AppLayout>

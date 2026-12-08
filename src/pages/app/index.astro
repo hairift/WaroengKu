@@ -1,0 +1,287 @@
+---
+import { Icon } from 'astro-icon/components';
+import AppLayout from '../../layouts/AppLayout.astro';
+import StatCard from '../../components/StatCard.astro';
+import Badge from '../../components/Badge.astro';
+import EmptyState from '../../components/EmptyState.astro';
+import GrafikPenjualan from '../../components/GrafikPenjualan.svelte';
+import { dataDashboard, PRESET_DASHBOARD } from '../../services/dashboard.service.js';
+import { formatRupiah, formatQty } from '../../lib/money.js';
+import { formatTanggal, formatTanggalWaktu, formatWaktu } from '../../lib/dates.js';
+import { LABEL_PERAN } from '../../lib/permissions.js';
+
+const pengguna = Astro.locals.pengguna;
+const preset = Astro.url.searchParams.get('periode') ?? 'hari_ini';
+const data = await dataDashboard(preset);
+
+const labelPreset = {
+  hari_ini: 'Hari ini',
+  '7_hari': '7 hari terakhir',
+  '30_hari': '30 hari terakhir',
+  bulan_ini: 'Bulan ini',
+};
+
+const judulPeriode =
+  preset === 'hari_ini'
+    ? `Hari ini, ${formatTanggal(new Date(`${data.hariIni}T00:00:00+07:00`))}`
+    : `${labelPreset[data.preset]} (${formatTanggal(new Date(`${data.periode.dari}T00:00:00+07:00`))} – ${formatTanggal(new Date(`${data.periode.sampai}T00:00:00+07:00`))})`;
+
+const naik = data.selisihOmzetSen >= 0;
+const persen = data.persenPerubahan;
+const perluPerhatian =
+  data.piutang.sisaSen > 0 ||
+  data.utang.totalSisaSen > 0 ||
+  data.stokRendah.length > 0 ||
+  data.jumlahStokHabis > 0;
+---
+
+<AppLayout
+  judul="Dashboard"
+  deskripsi={`Ringkasan usaha untuk ${pengguna.nama} (${LABEL_PERAN[pengguna.peran]}). Semua angka di bawah diambil langsung dari transaksi yang tercatat.`}
+  remah={[{ label: 'Dashboard' }]}
+  lebar="lebar"
+>
+  <div slot="aksi-header" class="hidden items-center gap-1 rounded-lg border border-line bg-surface p-0.5 sm:flex" role="group" aria-label="Pilih periode ringkasan">
+    {PRESET_DASHBOARD.map((p) => (
+      <a
+        href={`/app?periode=${p}`}
+        aria-current={data.preset === p ? 'true' : undefined}
+        class:list={[
+          'rounded-md px-2.5 py-1.5 text-[12px] font-semibold transition-colors',
+          data.preset === p ? 'bg-navy-900 text-white' : 'text-muted hover:bg-canvas hover:text-ink',
+        ]}
+      >
+        {labelPreset[p]}
+      </a>
+    ))}
+  </div>
+
+  <div class="space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p class="text-[12.5px] font-medium text-muted">{judulPeriode}</p>
+      <div class="flex items-center gap-1.5 sm:hidden">
+        {PRESET_DASHBOARD.map((p) => (
+          <a
+            href={`/app?periode=${p}`}
+            class:list={[
+              'rounded-md border px-2 py-1 text-[11.5px] font-semibold',
+              data.preset === p ? 'border-navy-900 bg-navy-900 text-white' : 'border-line bg-surface text-muted',
+            ]}>{labelPreset[p]}</a
+          >
+        ))}
+      </div>
+    </div>
+
+    <!-- Kartu ringkasan utama -->
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <StatCard
+        label="Omzet penjualan"
+        nilai={formatRupiah(data.ringkasan.omzetBersihSen)}
+        ikon="shopping-bag"
+        nada="brand"
+        keterangan={`${data.ringkasan.jumlahTransaksi} transaksi · rata-rata ${formatRupiah(data.ringkasan.rataRataTransaksiSen)}`}
+      />
+      <StatCard
+        label="Laba kotor"
+        nilai={formatRupiah(data.ringkasan.labaKotorSen)}
+        ikon="trending-up"
+        nada="sukses"
+        keterangan={`Omzet dikurangi harga pokok barang (${formatRupiah(data.ringkasan.hppSen)})`}
+      />
+      <StatCard
+        label="Pengeluaran"
+        nilai={formatRupiah(data.pengeluaranSen)}
+        ikon="receipt"
+        nada="peringatan"
+        keterangan="Listrik, transport, gaji, dan biaya operasional lain"
+      />
+      <StatCard
+        label="Saldo kas"
+        nilai={formatRupiah(data.saldoKasSen)}
+        ikon="wallet"
+        nada="netral"
+        keterangan="Uang tunai + bank + QRIS saat ini"
+        href="/app/keuangan"
+      />
+    </div>
+
+    <!-- Perbandingan dan perhatian -->
+    <div class="grid gap-3 lg:grid-cols-3">
+      <div class="kartu p-4 lg:col-span-2">
+        <div class="mb-1 flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-[14px] font-bold text-navy-900">Penjualan dan laba kotor</h2>
+            <p class="mt-0.5 text-[11.5px] text-muted">
+              {data.preset === 'hari_ini' ? '14 hari terakhir' : 'Sesuai periode terpilih'}
+            </p>
+          </div>
+          {persen !== null && (
+            <Badge nada={naik ? 'sukses' : 'bahaya'} label={`${naik ? '+' : ''}${persen.toFixed(1)}% vs periode sebelumnya`} />
+          )}
+        </div>
+        {data.deretPenjualan.length > 0 ? (
+          <GrafikPenjualan deret={data.deretPenjualan} client:visible />
+        ) : (
+          <EmptyState
+            ikon="bar-chart-3"
+            judul="Belum ada penjualan pada periode ini"
+            pesan="Grafik akan muncul setelah ada transaksi tercatat."
+            aksiLabel="Buka kasir"
+            aksiHref="/app/kasir"
+          />
+        )}
+      </div>
+
+      <div class="kartu p-4">
+        <h2 class="text-[14px] font-bold text-navy-900">Perlu perhatian</h2>
+        <p class="mt-0.5 text-[11.5px] text-muted">Hal yang sebaiknya dicek hari ini.</p>
+
+        {perluPerhatian ? (
+          <ul class="mt-3 space-y-2">
+            <li>
+              <a href="/app/piutang" class="flex items-center gap-2.5 rounded-lg border border-line px-2.5 py-2 hover:bg-canvas">
+                <span class="grid h-7 w-7 place-items-center rounded-md bg-warning-soft text-warning">
+                  <Icon name="lucide:notebook-pen" class="h-3.5 w-3.5" stroke-width={2} />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-[12.5px] font-semibold text-ink">Piutang pelanggan</span>
+                  <span class="block text-[11px] text-muted">
+                    {data.piutang.jumlah} tagihan{data.piutang.terlambat > 0 ? `, ${data.piutang.terlambat} lewat jatuh tempo` : ''}
+                  </span>
+                </span>
+                <span class="angka text-[12.5px] font-bold text-ink">{formatRupiah(data.piutang.sisaSen)}</span>
+              </a>
+            </li>
+            <li>
+              <a href="/app/utang" class="flex items-center gap-2.5 rounded-lg border border-line px-2.5 py-2 hover:bg-canvas">
+                <span class="grid h-7 w-7 place-items-center rounded-md bg-danger-soft text-danger">
+                  <Icon name="lucide:hand-coins" class="h-3.5 w-3.5" stroke-width={2} />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-[12.5px] font-semibold text-ink">Utang supplier</span>
+                  <span class="block text-[11px] text-muted">{data.utang.jumlah} tagihan belum lunas</span>
+                </span>
+                <span class="angka text-[12.5px] font-bold text-ink">{formatRupiah(data.utang.totalSisaSen)}</span>
+              </a>
+            </li>
+            <li>
+              <a href="/app/stok?filter=rendah" class="flex items-center gap-2.5 rounded-lg border border-line px-2.5 py-2 hover:bg-canvas">
+                <span class="grid h-7 w-7 place-items-center rounded-md bg-navy-50 text-navy-600">
+                  <Icon name="lucide:package-search" class="h-3.5 w-3.5" stroke-width={2} />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-[12.5px] font-semibold text-ink">Stok menipis</span>
+                  <span class="block text-[11px] text-muted">{data.stokRendah.length} produk di bawah stok minimal</span>
+                </span>
+                <Icon name="lucide:chevron-right" class="h-4 w-4 text-muted" stroke-width={2} />
+              </a>
+            </li>
+            {data.jumlahStokHabis > 0 && (
+              <li>
+                <a href="/app/stok?filter=habis" class="flex items-center gap-2.5 rounded-lg border border-line px-2.5 py-2 hover:bg-canvas">
+                  <span class="grid h-7 w-7 place-items-center rounded-md bg-danger-soft text-danger">
+                    <Icon name="lucide:package-x" class="h-3.5 w-3.5" stroke-width={2} />
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-[12.5px] font-semibold text-ink">Stok habis</span>
+                    <span class="block text-[11px] text-muted">{data.jumlahStokHabis} produk tidak bisa dijual</span>
+                  </span>
+                  <Icon name="lucide:chevron-right" class="h-4 w-4 text-muted" stroke-width={2} />
+                </a>
+              </li>
+            )}
+          </ul>
+        ) : (
+          <div class="mt-3 rounded-lg bg-success-soft px-3 py-2.5 text-[12.5px] text-[#175e40]">
+            <span class="font-semibold">Semua aman.</span> Tidak ada piutang, utang, atau stok yang perlu segera ditindak.
+          </div>
+        )}
+
+        <div class="mt-3 rounded-lg border border-line bg-canvas px-3 py-2.5">
+          <p class="text-[11.5px] leading-relaxed text-muted">
+            <span class="font-semibold text-ink">Laba bersih estimasi:</span>
+            <span class="angka font-bold text-ink"> {formatRupiah(data.labaBersihSen)}</span>
+            <br />Laba kotor dikurangi pengeluaran operasional pada periode ini.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Terlaris dan transaksi terakhir -->
+    <div class="grid gap-3 lg:grid-cols-2">
+      <div class="kartu overflow-hidden">
+        <div class="flex items-center justify-between border-b border-line px-4 py-3">
+          <h2 class="text-[14px] font-bold text-navy-900">Produk terlaris</h2>
+          <a href="/app/laporan?tab=produk" class="text-[11.5px] font-semibold text-brand-700 hover:underline">Lihat laporan</a>
+        </div>
+        {data.produkTerlaris.length > 0 ? (
+          <ul class="divide-y divide-[#f1f3f7]">
+            {data.produkTerlaris.map((p, i) => (
+              <li class="flex items-center gap-3 px-4 py-2.5">
+                <span class="angka grid h-6 w-6 shrink-0 place-items-center rounded-md bg-canvas text-[11px] font-bold text-muted">{i + 1}</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-[13px] font-semibold text-ink">{p.nama}</span>
+                  <span class="block text-[11px] text-muted">
+                    {formatQty(p.totalQty)} terjual · {p.jumlahTransaksi} transaksi
+                  </span>
+                </span>
+                <span class="angka text-[12.5px] font-bold text-ink">{formatRupiah(p.omzetSen)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState ikon="package" judul="Belum ada produk terjual" pesan="Data muncul setelah transaksi pertama tercatat." />
+        )}
+      </div>
+
+      <div class="kartu overflow-hidden">
+        <div class="flex items-center justify-between border-b border-line px-4 py-3">
+          <h2 class="text-[14px] font-bold text-navy-900">Transaksi terakhir</h2>
+          <a href="/app/penjualan" class="text-[11.5px] font-semibold text-brand-700 hover:underline">Lihat semua</a>
+        </div>
+        {data.transaksiTerakhir.length > 0 ? (
+          <ul class="divide-y divide-[#f1f3f7]">
+            {data.transaksiTerakhir.map((t) => (
+              <li>
+                <a href={`/app/penjualan/${t.id}`} class="flex items-center gap-3 px-4 py-2.5 hover:bg-canvas">
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-[12.5px] font-semibold text-ink">{t.nomorNota}</span>
+                    <span class="block text-[11px] text-muted">
+                      {formatTanggalWaktu(t.tanggal)}{t.namaPelanggan ? ` · ${t.namaPelanggan}` : ''}
+                    </span>
+                  </span>
+                  <span class="text-right">
+                    <span class="angka block text-[12.5px] font-bold text-ink">{formatRupiah(t.total)}</span>
+                    <span class="block text-[10.5px] font-semibold uppercase tracking-wide text-muted">
+                      {t.statusPembayaran === 'lunas' ? 'Lunas' : t.statusPembayaran === 'sebagian' ? 'Dibayar sebagian' : 'Belum dibayar'}
+                    </span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState ikon="receipt-text" judul="Belum ada transaksi" pesan="Transaksi kasir akan tampil di sini." aksiLabel="Buka kasir" aksiHref="/app/kasir" />
+        )}
+      </div>
+    </div>
+
+    <!-- Penjelasan istilah -->
+    <div class="rounded-lg border border-navy-100 bg-navy-50/60 p-4">
+      <h2 class="flex items-center gap-2 text-[13px] font-bold text-navy-900">
+        <Icon name="lucide:info" class="h-4 w-4" stroke-width={2} /> Membedakan omzet, laba, dan saldo kas
+      </h2>
+      <ul class="mt-2 grid gap-1.5 text-[12px] leading-relaxed text-navy-900/85 sm:grid-cols-3">
+        <li>
+          <span class="font-semibold">Omzet</span> = uang yang dibayarkan pembeli. Belum dikurangi modal barang.
+        </li>
+        <li>
+          <span class="font-semibold">Laba kotor</span> = omzet dikurangi harga pokok barang yang terjual. Belum dikurangi listrik, gaji, dan biaya lain.
+        </li>
+        <li>
+          <span class="font-semibold">Saldo kas</span> = uang yang benar-benar ada saat ini di kas, bank, dan QRIS.
+        </li>
+      </ul>
+    </div>
+  </div>
+</AppLayout>

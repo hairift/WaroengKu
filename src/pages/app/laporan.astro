@@ -1,0 +1,755 @@
+---
+import { Icon } from 'astro-icon/components';
+import AppLayout from '../../layouts/AppLayout.astro';
+import Alert from '../../components/Alert.astro';
+import Badge from '../../components/Badge.astro';
+import EmptyState from '../../components/EmptyState.astro';
+import GrafikPenjualan from '../../components/GrafikPenjualan.svelte';
+import { jaga } from '../../lib/auth/guard.js';
+import { IZIN, punyaIzin } from '../../lib/permissions.js';
+import {
+  ringkasanPenjualan,
+  deretPenjualanHarian,
+  produkTerlaris,
+  produkKurangLaku,
+  labaRugi,
+  performaKasir,
+  penjualanPerMetode,
+  penjualanPerKategori,
+  dataEksporPenjualan,
+  dataEksporItemPenjualan,
+} from '../../services/report.service.js';
+import { arusKas, daftarAkunKasDenganSaldo } from '../../services/finance.service.js';
+import { agingPiutang, daftarPiutang } from '../../services/customer.service.js';
+import { daftarUtang, daftarPembelian } from '../../services/purchase.service.js';
+import { valuasiStok, ringkasanStok } from '../../services/inventory.service.js';
+import { formatRupiah, formatQty } from '../../lib/money.js';
+import { rentangPeriode, formatTanggal, awalHariJakarta, akhirHariJakarta } from '../../lib/dates.js';
+import { buatCsv, responsCsv } from '../../lib/http.js';
+
+const sesi = await jaga(Astro, [IZIN.LAPORAN_LIHAT]);
+if (sesi.redirect) return sesi.redirect;
+
+const parameter = Astro.url.searchParams;
+const tab = parameter.get('tab') ?? 'penjualan';
+const preset = parameter.get('periode') ?? 'bulan_ini';
+const periode = rentangPeriode(preset, { dari: parameter.get('dari') ?? undefined, sampai: parameter.get('sampai') ?? undefined });
+const bolehEkspor = punyaIzin(sesi.pengguna.peran, IZIN.LAPORAN_EKSPOR);
+
+/* ----------------------------- ekspor CSV ----------------------------- */
+const ekspor = parameter.get('ekspor');
+if (ekspor && bolehEkspor) {
+  const tanggalFile = `${periode.dari}_${periode.sampai}`;
+
+  if (ekspor === 'penjualan') {
+    const baris = await dataEksporPenjualan(periode);
+    const csv = buatCsv(
+      baris.map((b) => ({ ...b, tanggal: b.tanggal instanceof Date ? b.tanggal.toISOString() : b.tanggal })),
+      [
+        { kunci: 'nomor_nota', judul: 'nomor_nota' },
+        { kunci: 'tanggal', judul: 'tanggal' },
+        { kunci: 'kasir', judul: 'kasir' },
+        { kunci: 'total', judul: 'total' },
+        { kunci: 'dibayar', judul: 'dibayar' },
+        { kunci: 'sisa', judul: 'sisa' },
+        { kunci: 'metode', judul: 'metode' },
+        { kunci: 'status', judul: 'status' },
+      ],
+    );
+    return responsCsv(csv, `penjualan-${tanggalFile}.csv`);
+  }
+
+  if (ekspor === 'item') {
+    const baris = await dataEksporItemPenjualan(periode);
+    const csv = buatCsv(
+      baris.map((b) => ({ ...b, tanggal: b.tanggal instanceof Date ? b.tanggal.toISOString() : b.tanggal })),
+      [
+        { kunci: 'nomor_nota', judul: 'nomor_nota' },
+        { kunci: 'tanggal', judul: 'tanggal' },
+        { kunci: 'nama_produk', judul: 'nama_produk' },
+        { kunci: 'qty', judul: 'qty' },
+        { kunci: 'satuan', judul: 'satuan' },
+        { kunci: 'harga_satuan', judul: 'harga_satuan' },
+        { kunci: 'diskon', judul: 'diskon' },
+        { kunci: 'total', judul: 'total' },
+      ],
+    );
+    return responsCsv(csv, `item-terjual-${tanggalFile}.csv`);
+  }
+
+  if (ekspor === 'produk') {
+    const baris = await produkTerlaris({ ...periode, batas: 100 });
+    const csv = buatCsv(
+      baris.map((b) => ({
+        nama: b.nama,
+        qty: b.totalQty,
+        omzet: (b.omzetSen / 100).toFixed(2),
+        laba: (b.labaSen / 100).toFixed(2),
+        transaksi: b.jumlahTransaksi,
+      })),
+      [
+        { kunci: 'nama', judul: 'nama_produk' },
+        { kunci: 'qty', judul: 'qty_terjual' },
+        { kunci: 'omzet', judul: 'omzet' },
+        { kunci: 'laba', judul: 'laba_kotor' },
+        { kunci: 'transaksi', judul: 'jumlah_transaksi' },
+      ],
+    );
+    return responsCsv(csv, `produk-terlaris-${tanggalFile}.csv`);
+  }
+
+  if (ekspor === 'laba-rugi') {
+    const laporan = await labaRugi(periode);
+    const baris = [
+      { keterangan: 'Omzet penjualan', nilai: (laporan.omzetSen / 100).toFixed(2) },
+      { keterangan: 'Retur penjualan', nilai: (-laporan.returSen / 100).toFixed(2) },
+      { keterangan: 'Omzet bersih', nilai: (laporan.omzetBersihSen / 100).toFixed(2) },
+      { keterangan: 'Harga pokok penjualan', nilai: (-laporan.hppSen / 100).toFixed(2) },
+      { keterangan: 'Laba kotor', nilai: (laporan.labaKotorSen / 100).toFixed(2) },
+      ...laporan.pengeluaran.map((p) => ({ keterangan: `Pengeluaran: ${p.nama}`, nilai: (-p.totalSen / 100).toFixed(2) })),
+      { keterangan: 'Total pengeluaran', nilai: (-laporan.totalPengeluaranSen / 100).toFixed(2) },
+      { keterangan: 'Laba bersih', nilai: (laporan.labaBersihSen / 100).toFixed(2) },
+    ];
+    const csv = buatCsv(baris, [
+      { kunci: 'keterangan', judul: 'keterangan' },
+      { kunci: 'nilai', judul: 'nilai' },
+    ]);
+    return responsCsv(csv, `laba-rugi-${tanggalFile}.csv`);
+  }
+}
+
+/* ----------------------------- data per tab ---------------------------- */
+const ringkasan = await ringkasanPenjualan(periode);
+const deret = await deretPenjualanHarian(periode);
+
+let dataProduk = null;
+let dataLabaRugi = null;
+let dataKas = null;
+let dataPiutang = null;
+let dataUtang = null;
+let dataPembelian = null;
+let dataStok = null;
+let dataKasir = null;
+
+if (tab === 'produk') {
+  const [terlaris, kurangLaku] = await Promise.all([
+    produkTerlaris({ ...periode, batas: 15 }),
+    produkKurangLaku({ ...periode, batas: 10 }),
+  ]);
+  dataProduk = { terlaris, kurangLaku };
+}
+
+if (tab === 'laba-rugi') dataLabaRugi = await labaRugi(periode);
+
+if (tab === 'kas') {
+  const [arus, akun] = await Promise.all([arusKas(periode), daftarAkunKasDenganSaldo()]);
+  dataKas = { arus, akun };
+}
+
+if (tab === 'piutang') {
+  const [aging, daftar] = await Promise.all([agingPiutang(), daftarPiutang({ status: 'belum_lunas' })]);
+  dataPiutang = { aging, daftar };
+}
+
+if (tab === 'utang') dataUtang = await daftarUtang({ status: 'semua' });
+
+if (tab === 'pembelian') {
+  dataPembelian = await daftarPembelian({
+    dari: awalHariJakarta(periode.dari),
+    sampai: akhirHariJakarta(periode.sampai),
+    perHalaman: 50,
+  });
+}
+
+if (tab === 'stok') {
+  const [valuasi, stok] = await Promise.all([valuasiStok(), ringkasanStok()]);
+  dataStok = { valuasi, stok };
+}
+
+if (tab === 'kasir') {
+  const [kasir, metode, kategori] = await Promise.all([
+    performaKasir(periode),
+    penjualanPerMetode(periode),
+    penjualanPerKategori(periode),
+  ]);
+  dataKasir = { kasir, metode, kategori };
+}
+
+const labaBersihNegatif = dataLabaRugi ? dataLabaRugi.labaBersihSen < 0 : false;
+
+const daftarTab = [
+  { kunci: 'penjualan', label: 'Penjualan' },
+  { kunci: 'produk', label: 'Produk' },
+  { kunci: 'laba-rugi', label: 'Laba rugi' },
+  { kunci: 'kas', label: 'Kas' },
+  { kunci: 'piutang', label: 'Bon pelanggan' },
+  { kunci: 'utang', label: 'Utang supplier' },
+  { kunci: 'pembelian', label: 'Pembelian' },
+  { kunci: 'stok', label: 'Stok' },
+  { kunci: 'kasir', label: 'Kasir' },
+];
+
+const labelSumber = {
+  penjualan: 'Penjualan',
+  pembayaran_piutang: 'Pembayaran bon',
+  pembelian: 'Pembelian',
+  pembayaran_utang: 'Pembayaran utang',
+  pengeluaran: 'Pengeluaran',
+  prive: 'Prive',
+  modal_pemilik: 'Modal pemilik',
+  penyesuaian: 'Penyesuaian',
+  transfer: 'Transfer',
+  retur_penjualan: 'Retur penjualan',
+};
+---
+
+<AppLayout judul="Laporan" deskripsi="Rekap penjualan, laba, kas, dan stok." remah={[{ label: 'Laporan' }]} lebar="lebar">
+  <div slot="aksi-header" class="flex flex-wrap items-center gap-2">
+    {bolehEkspor && (
+      <>
+        <a href={`/app/laporan?tab=${tab}&periode=${preset}&ekspor=penjualan`} class="tombol tombol-sekunder">
+          <Icon name="lucide:download" class="h-4 w-4" stroke-width={2} />
+          Ekspor nota
+        </a>
+        <a href={`/app/laporan?tab=${tab}&periode=${preset}&ekspor=item`} class="tombol tombol-sekunder">
+          <Icon name="lucide:download" class="h-4 w-4" stroke-width={2} />
+          Ekspor item
+        </a>
+      </>
+    )}
+  </div>
+
+  <div class="space-y-3">
+    <form method="GET" class="kartu flex flex-wrap items-end gap-2 p-3">
+      <input type="hidden" name="tab" value={tab} />
+      <div>
+        <label for="periode" class="label-form !text-[11px]">Periode</label>
+        <select id="periode" name="periode" class="input-form !py-1.5 !text-[12px]">
+          <option value="hari_ini" selected={preset === 'hari_ini'}>Hari ini</option>
+          <option value="7_hari" selected={preset === '7_hari'}>7 hari terakhir</option>
+          <option value="30_hari" selected={preset === '30_hari'}>30 hari terakhir</option>
+          <option value="bulan_ini" selected={preset === 'bulan_ini'}>Bulan ini</option>
+          <option value="bulan_lalu" selected={preset === 'bulan_lalu'}>Bulan lalu</option>
+          <option value="tahun_ini" selected={preset === 'tahun_ini'}>Tahun ini</option>
+          <option value="kustom" selected={preset === 'kustom'}>Pilih tanggal</option>
+        </select>
+      </div>
+      <div>
+        <label for="dari" class="label-form !text-[11px]">Dari</label>
+        <input id="dari" type="date" name="dari" value={periode.dari} class="input-form !py-1.5 !text-[12px]" />
+      </div>
+      <div>
+        <label for="sampai" class="label-form !text-[11px]">Sampai</label>
+        <input id="sampai" type="date" name="sampai" value={periode.sampai} class="input-form !py-1.5 !text-[12px]" />
+      </div>
+      <button type="submit" class="tombol tombol-sekunder">Tampilkan</button>
+      <p class="ml-auto text-[11.5px] text-muted">
+        {formatTanggal(periode.dari)} – {formatTanggal(periode.sampai)}
+      </p>
+    </form>
+
+    <div class="flex flex-wrap gap-1.5">
+      {daftarTab.map((t) => (
+        <a
+          href={`/app/laporan?tab=${t.kunci}&periode=${preset}`}
+          class:list={[
+            'tombol !px-2.5 !py-1 text-[11.5px]',
+            tab === t.kunci ? 'tombol-navy' : 'tombol-sekunder',
+          ]}
+        >
+          {t.label}
+        </a>
+      ))}
+    </div>
+
+    {tab === 'penjualan' && (
+      <>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Omzet bersih</p>
+            <p class="angka text-[18px] font-bold text-navy-900">{formatRupiah(ringkasan.omzetBersihSen)}</p>
+            <p class="text-[11px] text-muted">{ringkasan.jumlahTransaksi} transaksi</p>
+          </div>
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Laba kotor</p>
+            <p class="angka text-[18px] font-bold text-[#175e40]">{formatRupiah(ringkasan.labaKotorSen)}</p>
+            <p class="text-[11px] text-muted">HPP {formatRupiah(ringkasan.hppSen)}</p>
+          </div>
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Rata-rata per transaksi</p>
+            <p class="angka text-[18px] font-bold text-navy-900">{formatRupiah(ringkasan.rataRataTransaksiSen)}</p>
+          </div>
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Belum tertagih</p>
+            <p class="angka text-[18px] font-bold text-[#8f2626]">{formatRupiah(ringkasan.belumTertagihSen)}</p>
+            <p class="text-[11px] text-muted">Retur {formatRupiah(ringkasan.returSen)}</p>
+          </div>
+        </div>
+
+        <div class="kartu p-4">
+          <h2 class="mb-2 text-[13px] font-bold text-navy-900">Penjualan harian</h2>
+          <GrafikPenjualan deret={deret} client:visible />
+        </div>
+
+        <div class="kartu overflow-hidden">
+          <div class="border-b border-line px-4 py-3">
+            <h2 class="text-[13px] font-bold text-navy-900">Rekap harian</h2>
+          </div>
+          {deret.length === 0 ? (
+            <EmptyState ikon="chart-line" judul="Belum ada penjualan" pesan="Tidak ada transaksi pada periode ini." />
+          ) : (
+            <div class="overflow-x-auto">
+              <table class="tabel">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th class="text-right">Transaksi</th>
+                    <th class="text-right">Omzet</th>
+                    <th class="text-right">HPP</th>
+                    <th class="text-right">Laba kotor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {deret.map((baris) => (
+                    <tr>
+                      <td class="text-[12px]">{formatTanggal(baris.tanggal)}</td>
+                      <td class="angka text-right text-[12px]">{baris.jumlah}</td>
+                      <td class="angka text-right text-[12.5px] font-semibold">{formatRupiah(baris.omzetSen)}</td>
+                      <td class="angka text-right text-[12.5px] text-muted">{formatRupiah(baris.hppSen)}</td>
+                      <td class="angka text-right text-[12.5px] text-[#175e40]">{formatRupiah(baris.labaKotorSen)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </>
+    )}
+
+    {tab === 'produk' && dataProduk && (
+      <div class="grid gap-3 lg:grid-cols-2">
+        <div class="kartu overflow-hidden">
+          <div class="flex items-center justify-between border-b border-line px-4 py-3">
+            <h2 class="text-[13px] font-bold text-navy-900">Produk terlaris</h2>
+            {bolehEkspor && (
+              <a href={`/app/laporan?tab=produk&periode=${preset}&ekspor=produk`} class="text-[11px] font-semibold text-brand-700 underline">
+                Ekspor
+              </a>
+            )}
+          </div>
+          {dataProduk.terlaris.length === 0 ? (
+            <p class="px-4 py-4 text-[12px] text-muted">Belum ada penjualan pada periode ini.</p>
+          ) : (
+            <table class="tabel">
+              <thead>
+                <tr>
+                  <th>Produk</th>
+                  <th class="text-right">Terjual</th>
+                  <th class="text-right">Laba</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dataProduk.terlaris.map((baris) => (
+                  <tr>
+                    <td class="text-[12.5px]">{baris.nama}</td>
+                    <td class="angka text-right text-[12px]">{formatQty(baris.totalQty)}</td>
+                    <td class="angka text-right text-[12.5px] font-semibold">{formatRupiah(baris.labaSen)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        <div class="kartu overflow-hidden">
+          <div class="border-b border-line px-4 py-3">
+            <h2 class="text-[13px] font-bold text-navy-900">Kurang laku</h2>
+            <p class="text-[11px] text-muted">Pertimbangkan promo atau kurangi pembelian</p>
+          </div>
+          {dataProduk.kurangLaku.length === 0 ? (
+            <p class="px-4 py-4 text-[12px] text-muted">Belum ada data produk.</p>
+          ) : (
+            <table class="tabel">
+              <thead>
+                <tr>
+                  <th>Produk</th>
+                  <th class="text-right">Terjual</th>
+                  <th class="text-right">Sisa stok</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dataProduk.kurangLaku.map((baris) => (
+                  <tr>
+                    <td class="text-[12.5px]">{baris.nama}</td>
+                    <td class="angka text-right text-[12px]">{formatQty(baris.totalQty)}</td>
+                    <td class="angka text-right text-[12px] text-muted">{formatQty(baris.stok)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    )}
+
+    {tab === 'laba-rugi' && dataLabaRugi && (
+      <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div class="kartu p-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[13px] font-bold text-navy-900">Laba rugi</h2>
+            {bolehEkspor && (
+              <a href={`/app/laporan?tab=laba-rugi&periode=${preset}&ekspor=laba-rugi`} class="text-[11px] font-semibold text-brand-700 underline">
+                Ekspor CSV
+              </a>
+            )}
+          </div>
+
+          <dl class="mt-2 divide-y divide-line text-[12.5px]">
+            <div class="flex justify-between py-1.5"><dt class="text-muted">Omzet penjualan</dt><dd class="angka">{formatRupiah(dataLabaRugi.omzetSen)}</dd></div>
+            <div class="flex justify-between py-1.5"><dt class="text-muted">Retur penjualan</dt><dd class="angka">−{formatRupiah(dataLabaRugi.returSen)}</dd></div>
+            <div class="flex justify-between py-1.5 font-semibold"><dt>Omzet bersih</dt><dd class="angka">{formatRupiah(dataLabaRugi.omzetBersihSen)}</dd></div>
+            <div class="flex justify-between py-1.5"><dt class="text-muted">Harga pokok penjualan</dt><dd class="angka">−{formatRupiah(dataLabaRugi.hppSen)}</dd></div>
+            <div class="flex justify-between py-1.5 font-semibold text-[#175e40]"><dt>Laba kotor</dt><dd class="angka">{formatRupiah(dataLabaRugi.labaKotorSen)}</dd></div>
+            {dataLabaRugi.pengeluaran.map((p) => (
+              <div class="flex justify-between py-1.5"><dt class="text-muted">Pengeluaran · {p.nama}</dt><dd class="angka">−{formatRupiah(p.totalSen)}</dd></div>
+            ))}
+            <div class="flex justify-between py-1.5 font-semibold"><dt>Total pengeluaran</dt><dd class="angka">−{formatRupiah(dataLabaRugi.totalPengeluaranSen)}</dd></div>
+            <div class="flex justify-between border-t-2 border-navy-900 py-2 text-[14px] font-bold">
+              <dt>Laba bersih</dt>
+              <dd class:list={['angka', labaBersihNegatif ? 'text-[#8f2626]' : 'text-navy-900']}>
+                {formatRupiah(dataLabaRugi.labaBersihSen)}
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="space-y-3">
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Margin kotor</p>
+            <p class="angka text-[18px] font-bold text-navy-900">{dataLabaRugi.marginKotorPersen.toFixed(1)}%</p>
+          </div>
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Margin bersih</p>
+            <p class="angka text-[18px] font-bold text-navy-900">{dataLabaRugi.marginBersihPersen.toFixed(1)}%</p>
+          </div>
+          <Alert jenis="info" judul="Cara membaca">
+            Laba kotor hanya memperhitungkan harga pokok barang. Laba bersih sudah dikurangi pengeluaran
+            operasional seperti listrik, gaji, dan sewa. Prive (ambil uang pribadi) tidak dihitung biaya.
+          </Alert>
+        </div>
+      </div>
+    )}
+
+    {tab === 'kas' && dataKas && (
+      <div class="space-y-3">
+        <div class="grid gap-3 sm:grid-cols-3">
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Uang masuk</p>
+            <p class="angka text-[18px] font-bold text-[#175e40]">{formatRupiah(dataKas.arus.totalMasukSen)}</p>
+          </div>
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Uang keluar</p>
+            <p class="angka text-[18px] font-bold text-[#8f2626]">{formatRupiah(dataKas.arus.totalKeluarSen)}</p>
+          </div>
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Selisih periode</p>
+            <p class="angka text-[18px] font-bold text-navy-900">{formatRupiah(dataKas.arus.selisihSen)}</p>
+          </div>
+        </div>
+
+        <div class="grid gap-3 lg:grid-cols-2">
+          <div class="kartu overflow-hidden">
+            <div class="border-b border-line px-4 py-3"><h2 class="text-[13px] font-bold text-navy-900">Uang masuk</h2></div>
+            <table class="tabel">
+              <tbody>
+                {dataKas.arus.masuk.map((baris) => (
+                  <tr>
+                    <td class="text-[12.5px]">{labelSumber[baris.sumber] ?? baris.sumber}</td>
+                    <td class="angka text-right text-[12.5px] font-semibold text-[#175e40]">{formatRupiah(baris.totalSen)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div class="kartu overflow-hidden">
+            <div class="border-b border-line px-4 py-3"><h2 class="text-[13px] font-bold text-navy-900">Uang keluar</h2></div>
+            <table class="tabel">
+              <tbody>
+                {dataKas.arus.keluar.map((baris) => (
+                  <tr>
+                    <td class="text-[12.5px]">{labelSumber[baris.sumber] ?? baris.sumber}</td>
+                    <td class="angka text-right text-[12.5px] font-semibold text-[#8f2626]">{formatRupiah(baris.totalSen)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="kartu overflow-hidden">
+          <div class="border-b border-line px-4 py-3"><h2 class="text-[13px] font-bold text-navy-900">Saldo akun</h2></div>
+          <table class="tabel">
+            <thead>
+              <tr><th>Akun</th><th>Jenis</th><th class="text-right">Saldo</th></tr>
+            </thead>
+            <tbody>
+              {dataKas.akun.map((a) => (
+                <tr>
+                  <td class="text-[12.5px]">{a.nama}</td>
+                  <td class="text-[12px] text-muted">{a.jenis}</td>
+                  <td class="angka text-right text-[12.5px] font-semibold">{formatRupiah(a.saldoSen)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    )}
+
+    {tab === 'piutang' && dataPiutang && (
+      <div class="grid gap-3 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div class="kartu">
+          <div class="border-b border-line px-4 py-3"><h2 class="text-[13px] font-bold text-navy-900">Umur bon</h2></div>
+          {dataPiutang.aging.length === 0 ? (
+            <p class="px-4 py-4 text-[12px] text-muted">Tidak ada bon berjalan.</p>
+          ) : (
+            <ul class="divide-y divide-line">
+              {dataPiutang.aging.map((baris) => (
+                <li class="flex items-center justify-between px-4 py-2">
+                  <span class="text-[12px]">{baris.kelompok}</span>
+                  <span class="angka text-[12.5px] font-semibold">{formatRupiah(baris.sisaSen)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div class="border-t border-line px-4 py-2.5">
+            <p class="text-[11.5px] text-muted">Total sisa</p>
+            <p class="angka text-[15px] font-bold text-[#8f2626]">{formatRupiah(dataPiutang.daftar.totalSisaSen)}</p>
+          </div>
+        </div>
+
+        <div class="kartu overflow-hidden">
+          <div class="border-b border-line px-4 py-3"><h2 class="text-[13px] font-bold text-navy-900">Bon belum lunas</h2></div>
+          {dataPiutang.daftar.baris.length === 0 ? (
+            <p class="px-4 py-4 text-[12px] text-muted">Semua bon sudah lunas.</p>
+          ) : (
+            <div class="overflow-x-auto">
+              <table class="tabel">
+                <thead>
+                  <tr><th>Pelanggan</th><th>Nota</th><th class="text-right">Sisa</th><th>Umur</th></tr>
+                </thead>
+                <tbody>
+                  {dataPiutang.daftar.baris.map((baris) => (
+                    <tr>
+                      <td class="text-[12.5px]">{baris.namaPelanggan ?? '-'}</td>
+                      <td class="angka text-[11.5px] text-muted">{baris.nomorNota ?? '-'}</td>
+                      <td class="angka text-right text-[12.5px] font-semibold">{formatRupiah(baris.sisa)}</td>
+                      <td class="text-[11.5px] text-muted">{baris.umurHari} hari</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    )}
+
+    {tab === 'utang' && dataUtang && (
+      <div class="space-y-3">
+        <div class="grid gap-3 sm:grid-cols-3">
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Total utang</p>
+            <p class="angka text-[18px] font-bold text-[#8f2626]">{formatRupiah(dataUtang.totalSisaSen)}</p>
+          </div>
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Belum lunas</p>
+            <p class="angka text-[18px] font-bold text-navy-900">{dataUtang.jumlahBelumLunas}</p>
+          </div>
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Terlambat</p>
+            <p class="angka text-[18px] font-bold text-[#7a5209]">{dataUtang.jumlahTerlambat}</p>
+          </div>
+        </div>
+
+        <div class="kartu overflow-hidden">
+          <div class="border-b border-line px-4 py-3"><h2 class="text-[13px] font-bold text-navy-900">Daftar utang</h2></div>
+          {dataUtang.baris.length === 0 ? (
+            <p class="px-4 py-4 text-[12px] text-muted">Tidak ada utang supplier.</p>
+          ) : (
+            <div class="overflow-x-auto">
+              <table class="tabel">
+                <thead>
+                  <tr><th>Supplier</th><th>Pembelian</th><th class="text-right">Sisa</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  {dataUtang.baris.map((baris) => (
+                    <tr>
+                      <td class="text-[12.5px]">{baris.namaSupplier ?? '-'}</td>
+                      <td class="angka text-[11.5px] text-muted">{baris.nomorPembelian ?? '-'}</td>
+                      <td class="angka text-right text-[12.5px] font-semibold">{formatRupiah(baris.sisa)}</td>
+                      <td><Badge nada={baris.status === 'lunas' ? 'sukses' : 'peringatan'} label={baris.status} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    )}
+
+    {tab === 'pembelian' && dataPembelian && (
+      <div class="space-y-3">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Nilai pembelian periode ini</p>
+            <p class="angka text-[18px] font-bold text-navy-900">{formatRupiah(dataPembelian.nilaiSen)}</p>
+          </div>
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Jumlah transaksi</p>
+            <p class="angka text-[18px] font-bold text-navy-900">{dataPembelian.total}</p>
+          </div>
+        </div>
+
+        <div class="kartu overflow-hidden">
+          <div class="border-b border-line px-4 py-3"><h2 class="text-[13px] font-bold text-navy-900">Rincian pembelian</h2></div>
+          {dataPembelian.baris.length === 0 ? (
+            <p class="px-4 py-4 text-[12px] text-muted">Belum ada pembelian pada periode ini.</p>
+          ) : (
+            <div class="overflow-x-auto">
+              <table class="tabel">
+                <thead>
+                  <tr><th>Nomor</th><th>Tanggal</th><th>Supplier</th><th class="text-right">Total</th><th class="text-right">Sisa</th></tr>
+                </thead>
+                <tbody>
+                  {dataPembelian.baris.map((baris) => (
+                    <tr>
+                      <td class="angka text-[12px]">{baris.nomorPembelian}</td>
+                      <td class="text-[11.5px] text-muted">{formatTanggal(baris.tanggal)}</td>
+                      <td class="text-[12.5px]">{baris.namaSupplier ?? '-'}</td>
+                      <td class="angka text-right text-[12.5px] font-semibold">{formatRupiah(baris.total)}</td>
+                      <td class="angka text-right text-[12px]">
+                        {Number(baris.sisaTagihan) > 0 ? formatRupiah(baris.sisaTagihan) : '-'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    )}
+
+    {tab === 'stok' && dataStok && (
+      <div class="space-y-3">
+        <div class="grid gap-3 sm:grid-cols-3">
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Produk dilacak</p>
+            <p class="angka text-[18px] font-bold text-navy-900">{dataStok.stok.jumlahProduk}</p>
+          </div>
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Nilai stok (modal)</p>
+            <p class="angka text-[18px] font-bold text-navy-900">{formatRupiah(dataStok.stok.nilaiStokSen)}</p>
+          </div>
+          <div class="kartu p-3">
+            <p class="text-[11.5px] text-muted">Stok habis / menipis</p>
+            <p class="angka text-[18px] font-bold text-[#8f2626]">
+              {dataStok.stok.jumlahStokHabis} / {dataStok.stok.jumlahStokRendah}
+            </p>
+          </div>
+        </div>
+
+        <div class="kartu overflow-hidden">
+          <div class="border-b border-line px-4 py-3"><h2 class="text-[13px] font-bold text-navy-900">Valuasi per kategori</h2></div>
+          {dataStok.valuasi.length === 0 ? (
+            <p class="px-4 py-4 text-[12px] text-muted">Belum ada produk dengan pelacakan stok.</p>
+          ) : (
+            <div class="overflow-x-auto">
+              <table class="tabel">
+                <thead>
+                  <tr>
+                    <th>Kategori</th>
+                    <th class="text-right">Produk</th>
+                    <th class="text-right">Unit</th>
+                    <th class="text-right">Nilai modal</th>
+                    <th class="text-right">Nilai jual</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dataStok.valuasi.map((baris) => (
+                    <tr>
+                      <td class="text-[12.5px]">{baris.kategori}</td>
+                      <td class="angka text-right text-[12px]">{baris.jumlahProduk}</td>
+                      <td class="angka text-right text-[12px]">{formatQty(baris.totalUnit)}</td>
+                      <td class="angka text-right text-[12.5px] font-semibold">{formatRupiah(baris.nilaiModalSen)}</td>
+                      <td class="angka text-right text-[12.5px]">{formatRupiah(baris.nilaiJualSen)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    )}
+
+    {tab === 'kasir' && dataKasir && (
+      <div class="grid gap-3 lg:grid-cols-2">
+        <div class="kartu overflow-hidden">
+          <div class="border-b border-line px-4 py-3"><h2 class="text-[13px] font-bold text-navy-900">Performa kasir</h2></div>
+          {dataKasir.kasir.length === 0 ? (
+            <p class="px-4 py-4 text-[12px] text-muted">Belum ada transaksi.</p>
+          ) : (
+            <table class="tabel">
+              <thead>
+                <tr><th>Kasir</th><th class="text-right">Transaksi</th><th class="text-right">Omzet</th></tr>
+              </thead>
+              <tbody>
+                {dataKasir.kasir.map((baris) => (
+                  <tr>
+                    <td class="text-[12.5px]">{baris.nama ?? '-'}</td>
+                    <td class="angka text-right text-[12px]">{baris.jumlahTransaksi}</td>
+                    <td class="angka text-right text-[12.5px] font-semibold">{formatRupiah(baris.omzet)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        <div class="kartu overflow-hidden">
+          <div class="border-b border-line px-4 py-3"><h2 class="text-[13px] font-bold text-navy-900">Metode pembayaran</h2></div>
+          <table class="tabel">
+            <tbody>
+              {dataKasir.metode.map((baris) => (
+                <tr>
+                  <td class="text-[12.5px] capitalize">{baris.metode}</td>
+                  <td class="angka text-right text-[12px] text-muted">{baris.jumlah}x</td>
+                  <td class="angka text-right text-[12.5px] font-semibold">{formatRupiah(baris.total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="kartu overflow-hidden lg:col-span-2">
+          <div class="border-b border-line px-4 py-3"><h2 class="text-[13px] font-bold text-navy-900">Penjualan per kategori</h2></div>
+          <table class="tabel">
+            <tbody>
+              {dataKasir.kategori.map((baris) => (
+                <tr>
+                  <td class="text-[12.5px]">{baris.kategori}</td>
+                  <td class="angka text-right text-[12px] text-muted">{formatQty(baris.qty)} unit</td>
+                  <td class="angka text-right text-[12.5px] font-semibold">{formatRupiah(baris.omzetSen)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    )}
+  </div>
+</AppLayout>

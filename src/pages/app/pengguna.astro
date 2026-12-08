@@ -1,0 +1,205 @@
+---
+import { Icon } from 'astro-icon/components';
+import AppLayout from '../../layouts/AppLayout.astro';
+import Badge from '../../components/Badge.astro';
+import Alert from '../../components/Alert.astro';
+import { jaga } from '../../lib/auth/guard.js';
+import { IZIN, LABEL_PERAN, IZIN_PERAN } from '../../lib/permissions.js';
+import { daftarPengguna, buatPengguna, ubahPengguna, aturUlangKataSandi } from '../../services/user.service.js';
+import { formatTanggalWaktu } from '../../lib/dates.js';
+import { formKeObjek } from '../../lib/http.js';
+import { pesanAman, AppError } from '../../lib/errors.js';
+
+const sesi = await jaga(Astro, [IZIN.PENGGUNA_LIHAT]);
+if (sesi.redirect) return sesi.redirect;
+
+const bolehKelola = IZIN_PERAN[sesi.pengguna.peran]?.includes(IZIN.PENGGUNA_KELOLA) ?? false;
+
+let galat = '';
+let sukses = '';
+let fieldErrors = {};
+let nilai = {};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const data = formKeObjek(form);
+  const aksi = String(data.aksi ?? '');
+  nilai = data;
+
+  try {
+    if (!bolehKelola) throw new AppError('Hanya pemilik yang dapat mengelola pengguna.', { status: 403 });
+
+    if (aksi === 'buat') {
+      await buatPengguna(data, sesi.pengguna);
+      return Astro.redirect(`/app/pengguna?ok=${encodeURIComponent('Pengguna baru ditambahkan.')}`);
+    }
+
+    if (aksi === 'ubah') {
+      await ubahPengguna(Number(data.id), data, sesi.pengguna);
+      return Astro.redirect(`/app/pengguna?ok=${encodeURIComponent('Data pengguna diperbarui.')}`);
+    }
+
+    if (aksi === 'reset_sandi') {
+      await aturUlangKataSandi(Number(data.id), String(data.kataSandiBaru ?? ''), sesi.pengguna);
+      return Astro.redirect(`/app/pengguna?ok=${encodeURIComponent('Kata sandi pengguna diatur ulang.')}`);
+    }
+
+    throw new AppError('Aksi tidak dikenali.');
+  } catch (error) {
+    galat = pesanAman(error);
+    fieldErrors = error?.fieldErrors ?? {};
+  }
+}
+
+if (Astro.url.searchParams.get('ok')) sukses = Astro.url.searchParams.get('ok');
+
+const pengguna = await daftarPengguna();
+const jumlahOwner = pengguna.filter((p) => p.peran === 'owner' && p.aktif).length;
+
+const labelPeran = LABEL_PERAN;
+const ringkasIzin = {
+  owner: 'Akses penuh termasuk pengguna dan pengaturan',
+  admin: 'Operasional penuh, tanpa kelola pengguna dan pengaturan',
+  kasir: 'Kasir, produk, stok, pelanggan, dan bon',
+};
+---
+
+<AppLayout
+  judul="Pengguna"
+  deskripsi="Kelola akun yang bisa masuk ke WaroengKu."
+  remah={[{ label: 'Pengguna' }]}
+  lebar="lebar"
+>
+  <div class="space-y-3">
+    {sukses && <Alert jenis="sukses" pesan={sukses} />}
+    {galat && <Alert jenis="bahaya" pesan={galat} />}
+
+    <Alert jenis="info" judul="Peran dan hak akses">
+      <span class="font-semibold">Pemilik</span> bisa mengatur semuanya. <span class="font-semibold">Admin</span>
+      mengurus operasional harian. <span class="font-semibold">Kasir</span> hanya melayani penjualan dan melihat
+      stok. Hak akses diperiksa di server, bukan hanya disembunyikan tombolnya.
+    </Alert>
+
+    <div class="kartu overflow-hidden">
+      <div class="flex items-center justify-between border-b border-line px-4 py-3">
+        <h2 class="text-[13px] font-bold text-navy-900">Daftar pengguna</h2>
+        <span class="text-[11.5px] text-muted">{pengguna.length} akun · {jumlahOwner} pemilik aktif</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="tabel">
+          <thead>
+            <tr>
+              <th>Nama</th>
+              <th>Email</th>
+              <th>Peran</th>
+              <th>Login terakhir</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {pengguna.map((baris) => (
+              <tr>
+                <td class="text-[12.5px] font-medium text-ink">{baris.nama}</td>
+                <td class="text-[12px] text-muted">{baris.email}</td>
+                <td><Badge nada={baris.peran === 'owner' ? 'navy' : baris.peran === 'admin' ? 'brand' : 'netral'} label={labelPeran[baris.peran]} /></td>
+                <td class="text-[11.5px] text-muted">
+                  {baris.loginTerakhir ? formatTanggalWaktu(baris.loginTerakhir) : 'Belum pernah'}
+                </td>
+                <td>{baris.aktif ? <Badge nada="sukses" label="Aktif" /> : <Badge nada="netral" label="Nonaktif" />}</td>
+                <td class="text-right">
+                  {bolehKelola && (
+                    <details class="relative">
+                      <summary class="tombol tombol-sekunder cursor-pointer list-none !px-2 !py-1 text-[11.5px]">Kelola</summary>
+                      <div class="absolute right-0 z-20 mt-1 w-72 rounded-lg border border-line bg-surface p-3 text-left shadow-lg">
+                        <form method="POST" class="space-y-2">
+                          <input type="hidden" name="aksi" value="ubah" />
+                          <input type="hidden" name="id" value={baris.id} />
+                          <div>
+                            <label for={`nama-${baris.id}`} class="label-form !text-[10.5px]">Nama</label>
+                            <input id={`nama-${baris.id}`} name="nama" required class="input-form !py-1 !text-[12px]" value={baris.nama} />
+                          </div>
+                          <div>
+                            <label for={`email-${baris.id}`} class="label-form !text-[10.5px]">Email</label>
+                            <input id={`email-${baris.id}`} name="email" type="email" required class="input-form !py-1 !text-[12px]" value={baris.email} />
+                          </div>
+                          <div>
+                            <label for={`peran-${baris.id}`} class="label-form !text-[10.5px]">Peran</label>
+                            <select id={`peran-${baris.id}`} name="peran" class="input-form !py-1 !text-[12px]">
+                              <option value="owner" selected={baris.peran === 'owner'}>Pemilik</option>
+                              <option value="admin" selected={baris.peran === 'admin'}>Admin</option>
+                              <option value="kasir" selected={baris.peran === 'kasir'}>Kasir</option>
+                            </select>
+                          </div>
+                          <label class="flex items-center gap-2 text-[11.5px]">
+                            <input type="checkbox" name="aktif" checked={baris.aktif} class="h-3.5 w-3.5" />
+                            Akun aktif
+                          </label>
+                          <button type="submit" class="tombol tombol-utama w-full !py-1 text-[11.5px]">Simpan</button>
+                        </form>
+
+                        <form method="POST" class="mt-2 space-y-1.5 border-t border-line pt-2">
+                          <input type="hidden" name="aksi" value="reset_sandi" />
+                          <input type="hidden" name="id" value={baris.id} />
+                          <label for={`sandi-${baris.id}`} class="label-form !text-[10.5px]">Atur ulang kata sandi</label>
+                          <input
+                            id={`sandi-${baris.id}`}
+                            name="kataSandiBaru"
+                            type="password"
+                            minlength="8"
+                            required
+                            class="input-form !py-1 !text-[12px]"
+                            placeholder="Minimal 8 karakter"
+                          />
+                          <button type="submit" class="tombol tombol-sekunder w-full !py-1 text-[11.5px]">Atur ulang</button>
+                        </form>
+                      </div>
+                    </details>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {bolehKelola && (
+      <div class="kartu p-4">
+        <h2 class="text-[13px] font-bold text-navy-900">Tambah pengguna</h2>
+        <form method="POST" class="mt-2.5 grid gap-2 sm:grid-cols-2">
+          <input type="hidden" name="aksi" value="buat" />
+          <div>
+            <label for="nama" class="label-form !text-[11px]">Nama <span class="text-danger">*</span></label>
+            <input id="nama" name="nama" required minlength="2" class="input-form !py-1.5 !text-[12px]" value={nilai.nama ?? ''} />
+            {fieldErrors.nama && <p class="galat-field">{fieldErrors.nama}</p>}
+          </div>
+          <div>
+            <label for="email" class="label-form !text-[11px]">Email <span class="text-danger">*</span></label>
+            <input id="email" name="email" type="email" required class="input-form !py-1.5 !text-[12px]" value={nilai.email ?? ''} />
+            {fieldErrors.email && <p class="galat-field">{fieldErrors.email}</p>}
+          </div>
+          <div>
+            <label for="kataSandi" class="label-form !text-[11px]">Kata sandi <span class="text-danger">*</span></label>
+            <input id="kataSandi" name="kataSandi" type="password" required minlength="8" class="input-form !py-1.5 !text-[12px]" />
+            <p class="bantuan">Minimal 8 karakter, sebaiknya gabungan huruf dan angka.</p>
+            {fieldErrors.kataSandi && <p class="galat-field">{fieldErrors.kataSandi}</p>}
+          </div>
+          <div>
+            <label for="peran" class="label-form !text-[11px]">Peran</label>
+            <select id="peran" name="peran" class="input-form !py-1.5 !text-[12px]">
+              <option value="kasir" selected={(nilai.peran ?? 'kasir') === 'kasir'}>Kasir</option>
+              <option value="admin" selected={nilai.peran === 'admin'}>Admin</option>
+              <option value="owner" selected={nilai.peran === 'owner'}>Pemilik</option>
+            </select>
+            <p class="bantuan">{(nilai.peran && ringkasIzin[nilai.peran]) || ringkasIzin.kasir}</p>
+          </div>
+          <div class="sm:col-span-2">
+            <button type="submit" class="tombol tombol-utama">Simpan pengguna</button>
+          </div>
+        </form>
+      </div>
+    )}
+  </div>
+</AppLayout>

@@ -1,0 +1,169 @@
+---
+import { Icon } from 'astro-icon/components';
+import AuthLayout from '../layouts/AuthLayout.astro';
+import Merek from '../components/Merek.astro';
+import Alert from '../components/Alert.astro';
+import { autentikasi } from '../services/user.service.js';
+import { buatSesi, bersihkanSesiKedaluwarsa, NAMA_COOKIE_SESI, opsiCookieSesi } from '../lib/auth/session.js';
+import { cekBatasLogin, catatLoginGagal, resetBatasLogin } from '../lib/auth/rate-limit.js';
+import { ipKlien } from '../lib/http.js';
+
+let galat = '';
+let emailTerisi = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const email = String(form.get('email') ?? '').trim();
+  const kataSandi = String(form.get('kataSandi') ?? '');
+  emailTerisi = email;
+
+  const ip = ipKlien(Astro.request);
+
+  if (!email || !kataSandi) {
+    galat = 'Email dan kata sandi wajib diisi.';
+  } else {
+    const batas = cekBatasLogin(ip, email);
+    if (!batas.diizinkan) {
+      galat = `Terlalu banyak percobaan masuk. Coba lagi dalam ${Math.ceil(batas.sisaDetik / 60)} menit.`;
+    } else {
+      const pengguna = await autentikasi(email, kataSandi);
+      if (!pengguna) {
+        catatLoginGagal(ip, email);
+        galat = 'Email atau kata sandi tidak sesuai.';
+      } else {
+        resetBatasLogin(ip, email);
+        await bersihkanSesiKedaluwarsa();
+        const sesi = await buatSesi(pengguna.id, {
+          ip,
+          userAgent: Astro.request.headers.get('user-agent') ?? undefined,
+        });
+        Astro.cookies.set(NAMA_COOKIE_SESI, sesi.token, opsiCookieSesi(sesi.kedaluwarsa));
+
+        // Hanya izinkan pengalihan ke halaman internal untuk mencegah open redirect.
+        const tujuan = Astro.url.searchParams.get('next') ?? '';
+        const aman = tujuan.startsWith('/app') && !tujuan.startsWith('//');
+        return Astro.redirect(aman ? tujuan : '/app');
+      }
+    }
+  }
+}
+
+const tampilkanAkunDemo = process.env.NODE_ENV !== 'production';
+const fitur = [
+  { ikon: 'shopping-cart', teks: 'Kasir cepat dengan pencarian dan barcode' },
+  { ikon: 'boxes', teks: 'Stok selalu terhubung dengan transaksi' },
+  { ikon: 'notebook-pen', teks: 'Catat utang pelanggan dan supplier' },
+  { ikon: 'bar-chart-3', teks: 'Laporan harian yang mudah dibaca' },
+];
+---
+
+<AuthLayout judul="Masuk">
+  <div class="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
+    <!-- Panel brand -->
+    <section class="relative hidden flex-col justify-between overflow-hidden bg-cream px-10 py-10 lg:flex xl:px-14">
+      <div>
+        <Merek ukuran="md" />
+      </div>
+
+      <div class="relative max-w-md">
+        <h2 class="text-[28px] font-extrabold leading-tight text-navy-900 xl:text-[32px]">
+          Kelola warung tanpa ribet,<br />catatan tetap rapi.
+        </h2>
+        <p class="mt-3 text-[14.5px] leading-relaxed text-navy-700/80">
+          WaroengKu membantu pemilik warung mencatat penjualan, stok, utang pelanggan, dan uang kas
+          dalam satu tempat — tanpa perlu paham akuntansi.
+        </p>
+
+        <ul class="mt-7 space-y-3">
+          {fitur.map((f) => (
+            <li class="flex items-start gap-2.5 text-[13.5px] font-medium text-navy-900">
+              <span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-white text-brand-600 shadow-sm">
+                <Icon name={`lucide:${f.ikon}`} class="h-3.5 w-3.5" stroke-width={2} />
+              </span>
+              {f.teks}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <p class="relative text-[12px] text-navy-700/60">
+        Proyek open source berlisensi MIT. Data warung Anda tersimpan di server milik Anda sendiri.
+      </p>
+
+      <div class="pointer-events-none absolute -right-16 top-24 h-56 w-56 rounded-full bg-brand-100/60 blur-2xl" aria-hidden="true"></div>
+      <div class="pointer-events-none absolute -left-10 bottom-10 h-40 w-40 rounded-full bg-brand-200/40 blur-2xl" aria-hidden="true"></div>
+    </section>
+
+    <!-- Panel formulir -->
+    <section class="flex items-center justify-center px-5 py-10 sm:px-8">
+      <div class="w-full max-w-[380px]">
+        <div class="mb-8 lg:hidden">
+          <Merek ukuran="sm" />
+        </div>
+
+        <h1 class="text-[22px] font-bold text-navy-900">Masuk ke WaroengKu</h1>
+        <p class="mt-1 text-[13.5px] text-muted">Gunakan akun yang diberikan pemilik warung.</p>
+
+        {galat && (
+          <div class="mt-5">
+            <Alert jenis="bahaya" pesan={galat} />
+          </div>
+        )}
+
+        <form method="POST" class="mt-5 space-y-4" novalidate>
+          <div>
+            <label for="email" class="label-form">Email</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autocomplete="username"
+              required
+              value={emailTerisi}
+              class="input-form"
+              placeholder="nama@warung.com"
+              autofocus
+            />
+          </div>
+
+          <div>
+            <label for="kataSandi" class="label-form">Kata sandi</label>
+            <input
+              id="kataSandi"
+              name="kataSandi"
+              type="password"
+              autocomplete="current-password"
+              required
+              class="input-form"
+              placeholder="••••••••"
+            />
+          </div>
+
+          <button type="submit" class="tombol tombol-utama w-full !py-2.5">
+            <Icon name="lucide:log-in" class="h-4 w-4" stroke-width={2} />
+            Masuk
+          </button>
+        </form>
+
+        {tampilkanAkunDemo && (
+          <div class="mt-6 rounded-lg border border-dashed border-line bg-surface p-3.5">
+            <p class="text-[11px] font-bold uppercase tracking-wide text-muted">Akun demo (data contoh)</p>
+            <ul class="mt-1.5 space-y-1 text-[12px] text-ink">
+              <li><span class="font-semibold">Pemilik:</span> owner@waroengku.local / Waroeng123!</li>
+              <li><span class="font-semibold">Admin:</span> admin@waroengku.local / Admin123!</li>
+              <li><span class="font-semibold">Kasir:</span> kasir@waroengku.local / Kasir123!</li>
+            </ul>
+            <p class="mt-2 text-[11px] leading-snug text-muted">
+              Akun ini hanya dibuat oleh <code class="rounded bg-canvas px-1">npm run db:seed</code> dan tidak boleh
+              dipakai di server publik.
+            </p>
+          </div>
+        )}
+
+        <p class="mt-6 text-center text-[11.5px] text-muted">
+          WaroengKu · MIT License · <a href="https://github.com/hairift/WaroengKu" class="hover:text-ink">GitHub</a>
+        </p>
+      </div>
+    </section>
+  </div>
+</AuthLayout>

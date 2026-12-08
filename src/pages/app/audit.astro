@@ -1,0 +1,101 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import EmptyState from '../../components/EmptyState.astro';
+import Pagination from '../../components/Pagination.astro';
+import Badge from '../../components/Badge.astro';
+import { jaga } from '../../lib/auth/guard.js';
+import { IZIN } from '../../lib/permissions.js';
+import { daftarAktivitas } from '../../services/activity.service.js';
+import { daftarPengguna } from '../../services/user.service.js';
+import { formatTanggalWaktu } from '../../lib/dates.js';
+
+const sesi = await jaga(Astro, [IZIN.AUDIT_LIHAT]);
+if (sesi.redirect) return sesi.redirect;
+
+const parameter = Astro.url.searchParams;
+const aksi = parameter.get('aksi') ?? '';
+const userId = parameter.get('pengguna') ? Number(parameter.get('pengguna')) : null;
+const halaman = Number(parameter.get('halaman') ?? 1);
+
+const [hasil, pengguna] = await Promise.all([
+  daftarAktivitas({ aksi: aksi || undefined, userId: userId || undefined, halaman, perHalaman: 40 }),
+  daftarPengguna(),
+]);
+
+/** Kelompok aksi supaya badge mudah dibaca. */
+const kelompokAksi = (nilai) => {
+  if (nilai.startsWith('penjualan')) return { teks: 'Penjualan', nada: 'brand' };
+  if (nilai.startsWith('pembelian')) return { teks: 'Pembelian', nada: 'navy' };
+  if (nilai.startsWith('produk')) return { teks: 'Produk', nada: 'netral' };
+  if (nilai.startsWith('stok')) return { teks: 'Stok', nada: 'peringatan' };
+  if (nilai.startsWith('utang') || nilai.startsWith('piutang')) return { teks: 'Utang/piutang', nada: 'peringatan' };
+  if (nilai.startsWith('kas') || nilai.startsWith('pengeluaran')) return { teks: 'Kas', nada: 'sukses' };
+  if (nilai.startsWith('pengguna')) return { teks: 'Pengguna', nada: 'bahaya' };
+  return { teks: 'Lainnya', nada: 'netral' };
+};
+---
+
+<AppLayout judul="Jejak aktivitas" deskripsi="Catatan siapa mengubah apa dan kapan." remah={[{ label: 'Jejak aktivitas' }]} lebar="lebar">
+  <div class="space-y-3">
+    <form method="GET" class="kartu flex flex-wrap items-end gap-2 p-3">
+      <div class="min-w-[170px] flex-1">
+        <label for="pengguna" class="label-form !text-[11px]">Pengguna</label>
+        <select id="pengguna" name="pengguna" class="input-form !py-1.5 !text-[12px]">
+          <option value="">Semua pengguna</option>
+          {pengguna.map((p) => (
+            <option value={p.id} selected={userId === p.id}>{p.nama}</option>
+          ))}
+        </select>
+      </div>
+      <div class="min-w-[170px] flex-1">
+        <label for="aksi" class="label-form !text-[11px]">Jenis aksi</label>
+        <input id="aksi" name="aksi" value={aksi} class="input-form !py-1.5 !text-[12px]" placeholder="Contoh: produk.ubah" />
+      </div>
+      <button type="submit" class="tombol tombol-sekunder">Terapkan</button>
+      <a href="/app/audit" class="tombol tombol-halus">Reset</a>
+    </form>
+
+    <div class="kartu overflow-hidden">
+      <div class="flex items-center justify-between border-b border-line px-4 py-3">
+        <h2 class="text-[13px] font-bold text-navy-900">Aktivitas</h2>
+        <span class="text-[11.5px] text-muted">{hasil.total} catatan</span>
+      </div>
+
+      {hasil.baris.length === 0 ? (
+        <EmptyState ikon="history" judul="Belum ada aktivitas" pesan="Setiap perubahan penting akan tercatat di sini." />
+      ) : (
+        <div class="overflow-x-auto">
+          <table class="tabel">
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Pengguna</th>
+                <th>Kategori</th>
+                <th>Keterangan</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {hasil.baris.map((baris) => (
+                <tr>
+                  <td class="whitespace-nowrap text-[11.5px] text-muted">{formatTanggalWaktu(baris.dibuatPada)}</td>
+                  <td class="text-[12.5px]">{baris.namaPengguna ?? 'Sistem'}</td>
+                  <td><Badge nada={kelompokAksi(baris.aksi).nada} label={kelompokAksi(baris.aksi).teks} /></td>
+                  <td class="max-w-[420px] text-[12px] text-ink">{baris.deskripsi ?? '-'}</td>
+                  <td class="text-[11px] text-muted">{baris.aksi}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <Pagination halaman={hasil.halaman} total={hasil.total} perHalaman={hasil.perHalaman} parameter={{ aksi, pengguna: userId ?? '' }} />
+    </div>
+
+    <p class="text-[11.5px] leading-relaxed text-muted">
+      Jejak aktivitas tidak dapat diubah atau dihapus dari aplikasi. Catatan ini membantu menelusuri bila ada
+      angka yang tidak sesuai.
+    </p>
+  </div>
+</AppLayout>

@@ -1,0 +1,36 @@
+---
+import { Icon } from 'astro-icon/components';
+
+const { fotoPath = null, nama = '', kelas = 'h-12 w-12', ikon = 'package' } = Astro.props;
+
+const inisial = nama
+  .replace(/[^A-Za-z0-9 ]/g, ' ')
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((kata) => kata[0].toUpperCase())
+  .join('');
+---
+
+{
+  fotoPath ? (
+    <img
+      src={fotoPath}
+      alt={`Foto ${nama}`}
+      loading="lazy"
+      decoding="async"
+      class:list={['shrink-0 rounded-lg border border-line bg-canvas object-cover', kelas]}
+    />
+  ) : (
+    <span
+      class:list={[
+        'grid shrink-0 place-items-center rounded-lg border border-line bg-cream text-[11px] font-bold text-brand-700',
+        kelas,
+      ]}
+      aria-hidden="true"
+      title={`Foto ${nama} belum diunggah`}
+    >
+      {inisial || <Icon name={`lucide:${ikon}`} class="h-4 w-4" stroke-width={1.8} />}
+    </span>
+  )
+}

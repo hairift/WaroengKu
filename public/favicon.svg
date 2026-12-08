@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WaroengKu">
+  <title>WaroengKu</title>
+  <rect width="64" height="64" rx="15" fill="#FFF8ED" />
+  <g transform="translate(4.5 4.5) scale(0.86)">
+<!-- Alas oranye (swoosh khas logo) -->
+  <ellipse cx="32" cy="56.6" rx="26.5" ry="5.2" fill="#F28C28" />
+
+  <!-- Kanopi bergaris. Diberi garis tepi navy agar tetap terbaca di latar krem. -->
+  <g>
+    <rect x="5" y="29" width="54" height="13" fill="#FFF8ED" />
+    <rect x="14" y="29" width="9" height="13" fill="#E4761B" />
+    <rect x="32" y="29" width="9" height="13" fill="#E4761B" />
+    <rect x="50" y="29" width="9" height="13" fill="#E4761B" />
+    <rect x="5" y="29" width="54" height="13" fill="none" stroke="#172B4D" stroke-width="1.5" />
+  </g>
+
+  <!-- Kubah warung: lengkung lebar, bukan setengah lingkaran -->
+  <path d="M3 30a29 24 0 0 1 58 0Z" fill="#F28C28" />
+
+  <!-- Papan nama + ikon keranjang -->
+  <rect x="14" y="12" width="36" height="14" rx="2.4" fill="#FFF8ED" stroke="#172B4D" stroke-width="1.6" />
+  <path d="M23.4 15.2h2.8l1.2 1.5" fill="none" stroke="#172B4D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M26.1 16.7h11l-1.4 5.5h-8.3z" fill="#172B4D" />
+  <circle cx="28.1" cy="24.2" r="1.3" fill="#172B4D" />
+  <circle cx="34.8" cy="24.2" r="1.3" fill="#172B4D" />
+
+  <!-- Badan warung -->
+  <path d="M12 42h40v11.7a2.4 2.4 0 0 1-2.4 2.4H14.4A2.4 2.4 0 0 1 12 53.7z" fill="#172B4D" />
+
+  <!-- Rak produk -->
+  <g>
+    <rect x="15.8" y="45.6" width="3.1" height="4.8" rx=".8" fill="#FFF8ED" />
+    <rect x="20.4" y="46.5" width="3.1" height="3.9" rx=".8" fill="#F28C28" />
+    <rect x="25" y="45.6" width="3.1" height="4.8" rx=".8" fill="#FFF8ED" />
+    <rect x="29.6" y="46.5" width="3.1" height="3.9" rx=".8" fill="#F28C28" />
+    <rect x="34.2" y="45.6" width="3.1" height="4.8" rx=".8" fill="#FFF8ED" />
+    <rect x="38.8" y="46.5" width="3.1" height="3.9" rx=".8" fill="#F28C28" />
+    <rect x="43.4" y="45.6" width="3.1" height="4.8" rx=".8" fill="#FFF8ED" />
+  </g>
+  </g>
+</svg>

@@ -1,0 +1,348 @@
+---
+import { Icon } from 'astro-icon/components';
+import AppLayout from '../../../layouts/AppLayout.astro';
+import Badge from '../../../components/Badge.astro';
+import Alert from '../../../components/Alert.astro';
+import EmptyState from '../../../components/EmptyState.astro';
+import Pagination from '../../../components/Pagination.astro';
+import { jaga } from '../../../lib/auth/guard.js';
+import { IZIN, punyaIzin } from '../../../lib/permissions.js';
+import {
+  daftarMutasi,
+  daftarProdukUntukStok,
+  ringkasanStok,
+  sesuaikanStok,
+  valuasiStok,
+  periksaKonsistensiStok,
+} from '../../../services/inventory.service.js';
+import { formatRupiah, formatQty, keMili } from '../../../lib/money.js';
+import { formatTanggalWaktu, awalHariJakarta, akhirHariJakarta, hariIniJakarta, geserTanggal } from '../../../lib/dates.js';
+import { formKeObjek, ipKlien } from '../../../lib/http.js';
+import { pesanAman, AppError } from '../../../lib/errors.js';
+
+const sesi = await jaga(Astro, [IZIN.STOK_LIHAT]);
+if (sesi.redirect) return sesi.redirect;
+
+const bolehKelola = punyaIzin(sesi.pengguna.peran, IZIN.STOK_KELOLA);
+const parameter = Astro.url.searchParams;
+
+let galat = '';
+let sukses = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const data = formKeObjek(form);
+  try {
+    if (!bolehKelola) throw new AppError('Anda tidak memiliki akses untuk mengubah stok.', { status: 403 });
+    if (String(data.aksi) !== 'sesuaikan') throw new AppError('Aksi tidak dikenali.');
+
+    const alasan = String(data.alasan ?? '').trim();
+    if (alasan.length < 3) throw new AppError('Alasan penyesuaian wajib diisi minimal 3 karakter.');
+
+    const hasil = await sesuaikanStok({
+      productId: Number(data.productId),
+      stokBaru: String(data.stokBaru ?? '0'),
+      alasan,
+      pengguna: sesi.pengguna,
+      ip: ipKlien(Astro.request),
+    });
+    return Astro.redirect(
+      `/app/stok?ok=${encodeURIComponent(`Stok disesuaikan menjadi ${formatQty(hasil.stokSesudah)}.`)}`,
+    );
+  } catch (error) {
+    galat = pesanAman(error);
+  }
+}
+
+if (parameter.get('ok')) sukses = parameter.get('ok');
+
+const produkTerpilih = parameter.get('produk') ? Number(parameter.get('produk')) : null;
+const jenisTerpilih = parameter.get('jenis') ?? '';
+const dari = parameter.get('dari') ?? geserTanggal(hariIniJakarta(), -29);
+const sampai = parameter.get('sampai') ?? hariIniJakarta();
+const halaman = Number(parameter.get('halaman') ?? 1);
+
+const [mutasi, ringkasan, produk, valuasi] = await Promise.all([
+  daftarMutasi({
+    productId: produkTerpilih || undefined,
+    jenis: jenisTerpilih || undefined,
+    dari: awalHariJakarta(dari),
+    sampai: akhirHariJakarta(sampai),
+    halaman,
+    perHalaman: 25,
+  }),
+  ringkasanStok(),
+  daftarProdukUntukStok(),
+  valuasiStok(),
+]);
+
+const cekKonsistensi = parameter.get('periksa') === '1' ? await periksaKonsistensiStok() : null;
+
+const labelJenis = {
+  penjualan: { teks: 'Penjualan', nada: 'netral' },
+  pembelian: { teks: 'Pembelian', nada: 'netral' },
+  penyesuaian: { teks: 'Penyesuaian', nada: 'peringatan' },
+  opname: { teks: 'Stock opname', nada: 'peringatan' },
+  retur_penjualan: { teks: 'Retur penjualan', nada: 'brand' },
+  retur_pembelian: { teks: 'Retur pembelian', nada: 'brand' },
+  awal: { teks: 'Stok awal', nada: 'navy' },
+};
+
+const produkForm = produk.find((p) => p.id === produkTerpilih) ?? null;
+---
+
+<AppLayout
+  judul="Stok"
+  deskripsi="Pantau pergerakan stok, lakukan penyesuaian, dan hitung ulang barang."
+  remah={[{ label: 'Stok' }]}
+  lebar="lebar"
+>
+  <div slot="aksi-header" class="flex items-center gap-2">
+    {bolehKelola && (
+      <a href="/app/stok/opname" class="tombol tombol-sekunder">
+        <Icon name="lucide:clipboard-check" class="h-4 w-4" stroke-width={2} />
+        Stock opname
+      </a>
+    )}
+  </div>
+
+  <div class="space-y-3">
+    {sukses && <Alert jenis="sukses" pesan={sukses} />}
+    {galat && <Alert jenis="bahaya" pesan={galat} />}
+
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Produk dilacak</p>
+        <p class="angka text-[18px] font-bold text-navy-900">{ringkasan.jumlahProduk}</p>
+        <p class="text-[11px] text-muted">Total {formatQty(ringkasan.totalUnit)} unit tercatat</p>
+      </div>
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Stok menipis</p>
+        <p class="angka text-[18px] font-bold text-[#7a5209]">{ringkasan.jumlahStokRendah}</p>
+        <p class="text-[11px] text-muted">Sudah menyentuh batas minimal</p>
+      </div>
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Stok habis</p>
+        <p class="angka text-[18px] font-bold text-[#8f2626]">{ringkasan.jumlahStokHabis}</p>
+        <p class="text-[11px] text-muted">Perlu segera dibeli</p>
+      </div>
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Nilai stok (modal)</p>
+        <p class="angka text-[18px] font-bold text-navy-900">{formatRupiah(ringkasan.nilaiStokSen)}</p>
+        <p class="text-[11px] text-muted">Stok × harga beli</p>
+      </div>
+    </div>
+
+    <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_330px]">
+      <div class="space-y-3">
+        <form method="GET" class="kartu flex flex-wrap items-end gap-2 p-3">
+          <div class="min-w-[160px] flex-1">
+            <label for="produk" class="label-form !text-[11px]">Produk</label>
+            <select id="produk" name="produk" class="input-form !py-1.5 !text-[12px]">
+              <option value="">Semua produk</option>
+              {produk.map((p) => (
+                <option value={p.id} selected={produkTerpilih === p.id}>{p.nama}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label for="jenis" class="label-form !text-[11px]">Jenis</label>
+            <select id="jenis" name="jenis" class="input-form !py-1.5 !text-[12px]">
+              <option value="">Semua jenis</option>
+              {Object.entries(labelJenis).map(([kunci, info]) => (
+                <option value={kunci} selected={jenisTerpilih === kunci}>{info.teks}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label for="dari" class="label-form !text-[11px]">Dari</label>
+            <input id="dari" type="date" name="dari" value={dari} class="input-form !py-1.5 !text-[12px]" />
+          </div>
+          <div>
+            <label for="sampai" class="label-form !text-[11px]">Sampai</label>
+            <input id="sampai" type="date" name="sampai" value={sampai} class="input-form !py-1.5 !text-[12px]" />
+          </div>
+          <button type="submit" class="tombol tombol-sekunder">
+            <Icon name="lucide:filter" class="h-4 w-4" stroke-width={2} />
+            Terapkan
+          </button>
+        </form>
+
+        <div class="kartu overflow-hidden">
+          <div class="flex items-center justify-between border-b border-line px-4 py-3">
+            <h2 class="text-[13px] font-bold text-navy-900">Riwayat mutasi stok</h2>
+            <span class="text-[11.5px] text-muted">{mutasi.total} catatan</span>
+          </div>
+
+          {mutasi.baris.length === 0 ? (
+            <EmptyState
+              ikon="layers"
+              judul="Belum ada mutasi"
+              pesan="Mutasi muncul otomatis dari penjualan, pembelian, penyesuaian, dan stock opname."
+            />
+          ) : (
+            <div class="overflow-x-auto">
+              <table class="tabel">
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Produk</th>
+                    <th>Jenis</th>
+                    <th class="text-right">Perubahan</th>
+                    <th class="text-right">Stok akhir</th>
+                    <th>Catatan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {mutasi.baris.map((baris) => {
+                    const perubahanMili = keMili(baris.perubahan);
+                    return (
+                      <tr>
+                        <td class="whitespace-nowrap text-[11.5px] text-muted">{formatTanggalWaktu(baris.dibuatPada)}</td>
+                        <td>
+                          <a href={`/app/produk/${baris.productId}`} class="text-[12.5px] font-medium text-ink hover:text-brand-700">
+                            {baris.namaProduk}
+                          </a>
+                          <p class="text-[11px] text-muted">{baris.namaPengguna ?? 'Sistem'}</p>
+                        </td>
+                        <td>
+                          <Badge nada={labelJenis[baris.jenis]?.nada} label={labelJenis[baris.jenis]?.teks ?? baris.jenis} />
+                        </td>
+                        <td
+                          class:list={[
+                            'angka text-right text-[12.5px] font-semibold',
+                            perubahanMili > 0 ? 'text-[#175e40]' : perubahanMili < 0 ? 'text-[#8f2626]' : 'text-muted',
+                          ]}
+                        >
+                          {perubahanMili > 0 ? '+' : ''}
+                          {formatQty(baris.perubahan)} {baris.satuan ?? ''}
+                        </td>
+                        <td class="angka text-right text-[12.5px]">{formatQty(baris.stokSesudah)}</td>
+                        <td class="max-w-[220px] truncate text-[11.5px] text-muted">{baris.catatan ?? '-'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <Pagination
+            halaman={mutasi.halaman}
+            total={mutasi.total}
+            perHalaman={mutasi.perHalaman}
+            parameter={{ produk: produkTerpilih ?? '', jenis: jenisTerpilih, dari, sampai }}
+          />
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        {bolehKelola && (
+          <div class="kartu p-4">
+            <h2 class="text-[13px] font-bold text-navy-900">Sesuaikan stok</h2>
+            <p class="mt-1 text-[11.5px] leading-relaxed text-muted">
+              Pakai bila hitungan fisik berbeda dengan catatan, misalnya barang rusak atau salah input.
+              Setiap penyesuaian meninggalkan jejak di riwayat mutasi.
+            </p>
+
+            <form method="POST" class="mt-2.5 space-y-2">
+              <input type="hidden" name="aksi" value="sesuaikan" />
+              <div>
+                <label for="productId" class="label-form !text-[11px]">Produk</label>
+                <select id="productId" name="productId" required class="input-form !py-1.5 !text-[12px]">
+                  <option value="">Pilih produk</option>
+                  {produk.map((p) => (
+                    <option value={p.id} selected={produkTerpilih === p.id}>
+                      {p.nama} — {formatQty(p.stok)} {p.satuan ?? ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label for="stokBaru" class="label-form !text-[11px]">Stok hasil hitung</label>
+                <input
+                  id="stokBaru"
+                  name="stokBaru"
+                  inputmode="decimal"
+                  required
+                  class="input-form angka !py-1.5 !text-[12px]"
+                  placeholder={produkForm ? formatQty(produkForm.stok) : '0'}
+                />
+                {produkForm && (
+                  <p class="bantuan">Stok tercatat saat ini {formatQty(produkForm.stok)} {produkForm.satuan ?? ''}.</p>
+                )}
+              </div>
+              <div>
+                <label for="alasan" class="label-form !text-[11px]">Alasan</label>
+                <input
+                  id="alasan"
+                  name="alasan"
+                  required
+                  minlength="3"
+                  class="input-form !py-1.5 !text-[12px]"
+                  placeholder="Barang rusak, salah hitung…"
+                />
+              </div>
+              <button type="submit" class="tombol tombol-utama w-full">Simpan penyesuaian</button>
+            </form>
+          </div>
+        )}
+
+        <div class="kartu">
+          <div class="border-b border-line px-4 py-3">
+            <h2 class="text-[13px] font-bold text-navy-900">Valuasi stok</h2>
+            <p class="text-[11px] text-muted">Nilai persediaan per kategori</p>
+          </div>
+          {valuasi.length === 0 ? (
+            <p class="px-4 py-4 text-[12px] text-muted">Belum ada produk dengan pelacakan stok.</p>
+          ) : (
+            <ul class="divide-y divide-line">
+              {valuasi.map((baris) => (
+                <li class="px-4 py-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="truncate text-[12.5px] font-medium text-ink">{baris.kategori}</p>
+                    <p class="angka shrink-0 text-[12.5px] font-semibold">{formatRupiah(baris.nilaiModalSen)}</p>
+                  </div>
+                  <p class="text-[11px] text-muted">
+                    {baris.jumlahProduk} produk · {formatQty(baris.totalUnit)} unit · nilai jual {formatRupiah(baris.nilaiJualSen)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div class="kartu p-4">
+          <h2 class="text-[13px] font-bold text-navy-900">Periksa konsistensi</h2>
+          <p class="mt-1 text-[11.5px] leading-relaxed text-muted">
+            Membandingkan stok tercatat pada produk dengan total seluruh mutasi. Selisih menandakan data
+            perlu ditelusuri.
+          </p>
+          <a href="/app/stok?periksa=1" class="tombol tombol-sekunder mt-2 w-full">
+            <Icon name="lucide:shield-check" class="h-4 w-4" stroke-width={2} />
+            Jalankan pemeriksaan
+          </a>
+
+          {cekKonsistensi !== null && (
+            <div class="mt-2.5">
+              {cekKonsistensi.length === 0 ? (
+                <Alert jenis="sukses" pesan="Semua stok cocok dengan riwayat mutasi." />
+              ) : (
+                <div class="rounded-lg border border-[#f6c9c9] bg-danger-soft px-3 py-2">
+                  <p class="text-[11.5px] font-semibold text-[#8f2626]">
+                    {cekKonsistensi.length} produk tidak cocok
+                  </p>
+                  <ul class="mt-1 space-y-0.5 text-[11px] text-[#8f2626]">
+                    {cekKonsistensi.slice(0, 5).map((baris) => (
+                      <li>{baris.nama}: tercatat {formatQty(baris.stokTercatat)}, mutasi {formatQty(baris.stokMutasi)}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  </div>
+</AppLayout>

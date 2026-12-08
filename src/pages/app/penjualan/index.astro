@@ -1,0 +1,164 @@
+---
+import { Icon } from 'astro-icon/components';
+import AppLayout from '../../../layouts/AppLayout.astro';
+import Badge from '../../../components/Badge.astro';
+import EmptyState from '../../../components/EmptyState.astro';
+import Pagination from '../../../components/Pagination.astro';
+import Alert from '../../../components/Alert.astro';
+import { jaga } from '../../../lib/auth/guard.js';
+import { IZIN } from '../../../lib/permissions.js';
+import { daftarPenjualan } from '../../../services/sale.service.js';
+import { formatRupiah } from '../../../lib/money.js';
+import { formatTanggalWaktu, rentangPeriode } from '../../../lib/dates.js';
+
+const sesi = await jaga(Astro, [IZIN.PENJUALAN_LIHAT]);
+if (sesi.redirect) return sesi.redirect;
+
+const parameter = Astro.url.searchParams;
+const preset = parameter.get('periode') ?? 'bulan_ini';
+const rentang = rentangPeriode(preset, {
+  dari: parameter.get('dari') ?? undefined,
+  sampai: parameter.get('sampai') ?? undefined,
+});
+const halaman = Number(parameter.get('halaman') ?? 1);
+const cari = parameter.get('cari') ?? '';
+const status = parameter.get('status') ?? '';
+
+const hasil = await daftarPenjualan({
+  dari: new Date(`${rentang.dari}T00:00:00+07:00`),
+  sampai: new Date(`${rentang.sampai}T23:59:59+07:00`),
+  cari: cari || undefined,
+  status: status || undefined,
+  halaman,
+  perHalaman: 20,
+});
+
+const labelStatus = {
+  lunas: { teks: 'Lunas', nada: 'sukses' },
+  sebagian: { teks: 'Dibayar sebagian', nada: 'peringatan' },
+  belum_bayar: { teks: 'Belum dibayar', nada: 'bahaya' },
+};
+
+const opsiPeriode = [
+  ['hari_ini', 'Hari ini'],
+  ['7_hari', '7 hari'],
+  ['30_hari', '30 hari'],
+  ['bulan_ini', 'Bulan ini'],
+  ['bulan_lalu', 'Bulan lalu'],
+  ['tahun_ini', 'Tahun ini'],
+];
+---
+
+<AppLayout
+  judul="Riwayat penjualan"
+  deskripsi="Semua nota yang pernah dibuat, termasuk yang belum lunas dan yang dibatalkan."
+  remah={[{ label: 'Riwayat Penjualan' }]}
+  lebar="lebar"
+>
+  <a slot="aksi-header" href="/app/kasir" class="tombol tombol-utama">
+    <Icon name="lucide:plus" class="h-4 w-4" stroke-width={2} />
+    Transaksi baru
+  </a>
+
+  <div class="space-y-3">
+    <form method="GET" class="kartu flex flex-wrap items-end gap-2 p-3">
+      <div class="min-w-[150px] flex-1">
+        <label for="cari" class="label-form !text-[11px]">Cari nomor nota</label>
+        <input id="cari" name="cari" value={cari} class="input-form !py-1.5" placeholder="INV-2026…" />
+      </div>
+      <div>
+        <label for="periode" class="label-form !text-[11px]">Periode</label>
+        <select id="periode" name="periode" class="input-form !py-1.5">
+          {opsiPeriode.map(([nilai, label]) => (
+            <option value={nilai} selected={preset === nilai}>{label}</option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label for="status" class="label-form !text-[11px]">Status</label>
+        <select id="status" name="status" class="input-form !py-1.5">
+          <option value="" selected={!status}>Semua</option>
+          <option value="selesai" selected={status === 'selesai'}>Selesai</option>
+          <option value="dibatalkan" selected={status === 'dibatalkan'}>Dibatalkan</option>
+        </select>
+      </div>
+      <button type="submit" class="tombol tombol-sekunder">
+        <Icon name="lucide:filter" class="h-4 w-4" stroke-width={2} />
+        Terapkan
+      </button>
+    </form>
+
+    <div class="grid gap-3 sm:grid-cols-3">
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Jumlah nota</p>
+        <p class="angka text-[18px] font-bold text-navy-900">{hasil.total}</p>
+      </div>
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Total omzet (nota selesai)</p>
+        <p class="angka text-[18px] font-bold text-navy-900">{formatRupiah(hasil.omzetSen)}</p>
+      </div>
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Periode</p>
+        <p class="text-[13px] font-semibold text-navy-900">{rentang.label}</p>
+        <p class="text-[11px] text-muted">{rentang.dari} – {rentang.sampai}</p>
+      </div>
+    </div>
+
+    <div class="kartu overflow-hidden">
+      {hasil.baris.length === 0 ? (
+        <EmptyState
+          ikon="receipt-text"
+          judul="Belum ada transaksi pada periode ini"
+          pesan="Ubah periode atau buat transaksi baru di halaman kasir."
+          aksiLabel="Buka kasir"
+          aksiHref="/app/kasir"
+        />
+      ) : (
+        <div class="overflow-x-auto">
+          <table class="tabel">
+            <thead>
+              <tr>
+                <th>Nomor nota</th>
+                <th>Waktu</th>
+                <th>Kasir</th>
+                <th>Pelanggan</th>
+                <th class="text-right">Total</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {hasil.baris.map((baris) => (
+                <tr>
+                  <td>
+                    <a href={`/app/penjualan/${baris.id}`} class="font-semibold text-navy-900 hover:text-brand-700">
+                      {baris.nomorNota}
+                    </a>
+                    <span class="block text-[11px] text-muted">{baris.jumlahItem} jenis barang</span>
+                  </td>
+                  <td class="angka whitespace-nowrap text-[12.5px]">{formatTanggalWaktu(baris.tanggal)}</td>
+                  <td class="text-[12.5px]">{baris.namaKasir ?? '-'}</td>
+                  <td class="text-[12.5px]">{baris.namaPelanggan ?? <span class="text-muted">Umum</span>}</td>
+                  <td class="angka text-right font-semibold">{formatRupiah(baris.total)}</td>
+                  <td>
+                    {baris.status === 'dibatalkan' ? (
+                      <Badge nada="bahaya" label="Dibatalkan" />
+                    ) : (
+                      <Badge nada={labelStatus[baris.statusPembayaran]?.nada ?? 'netral'} label={labelStatus[baris.statusPembayaran]?.teks ?? baris.statusPembayaran} />
+                    )}
+                  </td>
+                  <td class="text-right">
+                    <a href={`/nota/${baris.id}`} class="tombol tombol-halus !px-2 !py-1 text-[11.5px]" title="Lihat nota">
+                      Nota
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <Pagination halaman={hasil.halaman} total={hasil.total} perHalaman={hasil.perHalaman} parameter={{ periode: preset, cari, status }} />
+    </div>
+  </div>
+</AppLayout>

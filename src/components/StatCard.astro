@@ -1,0 +1,41 @@
+---
+import { Icon } from 'astro-icon/components';
+
+const {
+  label = '',
+  nilai = '',
+  keterangan = '',
+  ikon = 'activity',
+  nada = 'netral',
+  href = null,
+} = Astro.props;
+
+const nadaIkon = {
+  netral: 'bg-navy-50 text-navy-600',
+  brand: 'bg-brand-50 text-brand-600',
+  sukses: 'bg-success-soft text-success',
+  peringatan: 'bg-warning-soft text-warning',
+  bahaya: 'bg-danger-soft text-danger',
+}[nada];
+
+const Tag = href ? 'a' : 'div';
+---
+
+<Tag
+  href={href}
+  class:list={[
+    'kartu block p-4',
+    href ? 'transition-colors hover:border-navy-200' : '',
+  ]}
+>
+  <div class="flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      <p class="text-[12px] font-medium text-muted">{label}</p>
+      <p class="angka mt-1 text-[21px] font-bold leading-tight text-navy-900">{nilai}</p>
+    </div>
+    <span class:list={['grid h-9 w-9 shrink-0 place-items-center rounded-lg', nadaIkon]} aria-hidden="true">
+      <Icon name={`lucide:${ikon}`} class="h-[18px] w-[18px]" stroke-width={1.9} />
+    </span>
+  </div>
+  {keterangan && <p class="mt-2 text-[11.5px] leading-snug text-muted">{keterangan}</p>}
+</Tag>

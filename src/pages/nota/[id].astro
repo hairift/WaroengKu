@@ -1,0 +1,214 @@
+---
+import { Icon } from 'astro-icon/components';
+import { jaga } from '../../lib/auth/guard.js';
+import { IZIN } from '../../lib/permissions.js';
+import { ambilPenjualan } from '../../services/sale.service.js';
+import { ambilToko } from '../../services/settings.service.js';
+import { formatRupiah, formatQty } from '../../lib/money.js';
+import { formatTanggalWaktu } from '../../lib/dates.js';
+import { pesanAman } from '../../lib/errors.js';
+import '../../styles/global.css';
+
+const sesi = await jaga(Astro, [IZIN.PENJUALAN_LIHAT]);
+if (sesi.redirect) return sesi.redirect;
+
+const id = Number(Astro.params.id);
+let penjualan = null;
+let galat = '';
+try {
+  penjualan = await ambilPenjualan(id);
+} catch (error) {
+  galat = pesanAman(error);
+  Astro.response.status = 404;
+}
+
+const toko = await ambilToko();
+const ukuran = toko.ukuranKertasNota ?? '58mm';
+const otomatisCetak = Astro.url.searchParams.get('baru') === '1';
+
+const lebarNota = ukuran === '58mm' ? 'w-[58mm]' : ukuran === '80mm' ? 'w-[80mm]' : 'w-full max-w-[210mm]';
+const ukuranHuruf = ukuran === 'a4' ? 'text-[12px]' : 'text-[10.5px]';
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{penjualan ? `Nota ${penjualan.nomorNota}` : 'Nota'} · WaroengKu</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="min-h-screen bg-canvas">
+    <div class="tanpa-cetak mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+      <a href="/app/penjualan" class="tombol tombol-sekunder">
+        <Icon name="lucide:arrow-left" class="h-4 w-4" stroke-width={2} />
+        Riwayat penjualan
+      </a>
+      <div class="flex items-center gap-2">
+        <a href="/app/kasir" class="tombol tombol-sekunder">Transaksi baru</a>
+        <button type="button" id="tombol-cetak" class="tombol tombol-utama">
+          <Icon name="lucide:printer" class="h-4 w-4" stroke-width={2} />
+          Cetak / Simpan PDF
+        </button>
+      </div>
+    </div>
+
+    {galat && (
+      <div class="mx-auto max-w-md px-4 py-10">
+        <div class="kartu p-6 text-center">
+          <p class="text-sm font-semibold text-ink">{galat}</p>
+          <a href="/app/penjualan" class="tombol tombol-sekunder mt-4">Kembali</a>
+        </div>
+      </div>
+    )}
+
+    {!galat && penjualan && (
+      <main class="mx-auto px-4 pb-10" data-cetak-otomatis={otomatisCetak ? '1' : '0'}>
+        <div
+          class={`area-cetak mx-auto ${lebarNota} ${ukuranHuruf} bg-white p-3 text-[#172033] shadow-sm print:shadow-none`}
+        >
+          <div class="flex items-start gap-2 border-b border-dashed border-[#c9ced6] pb-2">
+            <img src="/logo/waroengku-icon.svg" alt="" class="h-8 w-8 shrink-0" />
+            <div class="min-w-0">
+              <p class="text-[12.5px] font-extrabold leading-tight">{toko.nama}</p>
+              {toko.alamat && <p class="leading-tight">{toko.alamat}</p>}
+              {toko.telepon && <p class="leading-tight">Telp. {toko.telepon}</p>}
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between border-b border-dashed border-[#c9ced6] py-1.5">
+            <span class="font-bold uppercase tracking-wide">Nota Penjualan</span>
+            <span class="angka font-bold">{penjualan.nomorNota}</span>
+          </div>
+
+          <div class="space-y-0.5 py-1.5">
+            <div class="flex justify-between gap-2">
+              <span>Tanggal</span><span class="angka">{formatTanggalWaktu(penjualan.tanggal)}</span>
+            </div>
+            <div class="flex justify-between gap-2"><span>Kasir</span><span>{penjualan.namaKasir ?? '-'}</span></div>
+            {penjualan.namaPelanggan && (
+              <div class="flex justify-between gap-2"><span>Pelanggan</span><span>{penjualan.namaPelanggan}</span></div>
+            )}
+            <div class="flex justify-between gap-2">
+              <span>Pembayaran</span><span class="capitalize">{penjualan.metodePembayaran}</span>
+            </div>
+            {penjualan.status === 'dibatalkan' && (
+              <div class="mt-1 rounded border border-[#d64545] px-1 py-0.5 text-center font-bold uppercase text-[#d64545]">
+                Transaksi dibatalkan
+              </div>
+            )}
+          </div>
+
+          <div class="border-t border-dashed border-[#c9ced6] pt-1.5">
+            {ukuran === 'a4' ? (
+              <table class="w-full">
+                <thead>
+                  <tr class="border-b border-[#c9ced6] text-left">
+                    <th class="py-1">Barang</th>
+                    <th class="py-1 text-right">Qty</th>
+                    <th class="py-1 text-right">Harga</th>
+                    <th class="py-1 text-right">Jumlah</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {penjualan.item.map((item) => (
+                    <tr class="border-b border-[#eef0f3]">
+                      <td class="py-1">{item.namaProduk}</td>
+                      <td class="angka py-1 text-right">{formatQty(item.qty)} {item.satuan}</td>
+                      <td class="angka py-1 text-right">{formatRupiah(item.hargaSatuan)}</td>
+                      <td class="angka py-1 text-right">{formatRupiah(item.totalBaris)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <ul class="space-y-1">
+                {penjualan.item.map((item) => (
+                  <li>
+                    <p class="font-semibold leading-tight">{item.namaProduk}</p>
+                    <div class="flex justify-between gap-2">
+                      <span class="angka">
+                        {formatQty(item.qty)} {item.satuan} × {formatRupiah(item.hargaSatuan)}
+                      </span>
+                      <span class="angka">{formatRupiah(item.totalBaris)}</span>
+                    </div>
+                    {Number(item.diskon) > 0 && (
+                      <p class="angka text-right text-[9.5px]">Diskon −{formatRupiah(item.diskon)}</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div class="mt-1.5 space-y-0.5 border-t border-dashed border-[#c9ced6] pt-1.5">
+            <div class="flex justify-between gap-2">
+              <span>Subtotal</span><span class="angka">{formatRupiah(penjualan.subtotal)}</span>
+            </div>
+            {Number(penjualan.diskon) > 0 && (
+              <div class="flex justify-between gap-2">
+                <span>Diskon</span><span class="angka">−{formatRupiah(penjualan.diskon)}</span>
+              </div>
+            )}
+            {Number(penjualan.pajak) > 0 && (
+              <div class="flex justify-between gap-2">
+                <span>Pajak</span><span class="angka">{formatRupiah(penjualan.pajak)}</span>
+              </div>
+            )}
+            <div class="flex justify-between gap-2 border-t border-[#c9ced6] pt-1 text-[12.5px] font-extrabold">
+              <span>TOTAL</span><span class="angka">{formatRupiah(penjualan.total)}</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span>Dibayar</span><span class="angka">{formatRupiah(penjualan.dibayar)}</span>
+            </div>
+            {Number(penjualan.kembalian) > 0 && (
+              <div class="flex justify-between gap-2">
+                <span>Kembalian</span><span class="angka">{formatRupiah(penjualan.kembalian)}</span>
+              </div>
+            )}
+            {Number(penjualan.sisaTagihan) > 0 && (
+              <div class="flex justify-between gap-2 font-bold">
+                <span>Sisa tagihan</span><span class="angka">{formatRupiah(penjualan.sisaTagihan)}</span>
+              </div>
+            )}
+          </div>
+
+          {penjualan.catatan && (
+            <p class="mt-1.5 border-t border-dashed border-[#c9ced6] pt-1.5">Catatan: {penjualan.catatan}</p>
+          )}
+
+          <div class="mt-2 border-t border-dashed border-[#c9ced6] pt-1.5 text-center leading-snug">
+            {toko.footerNota && <p>{toko.footerNota}</p>}
+            <p class="mt-0.5 text-[9px] text-[#697586]">Dicetak dari WaroengKu</p>
+          </div>
+        </div>
+
+        <p class="tanpa-cetak mx-auto mt-3 max-w-[210mm] text-center text-[11.5px] text-muted">
+          Ukuran kertas mengikuti pengaturan warung ({ukuran}). Ubah di
+          <a href="/app/pengaturan" class="font-semibold text-brand-700 hover:underline">Pengaturan</a>. Tombol cetak
+          membuka dialog cetak browser — pilih "Simpan sebagai PDF" untuk mengunduh.
+        </p>
+      </main>
+    )}
+
+    <script is:inline>
+      (function () {
+        var tombol = document.getElementById('tombol-cetak');
+        if (tombol) {
+          tombol.addEventListener('click', function () {
+            window.print();
+          });
+        }
+        var area = document.querySelector('[data-cetak-otomatis]');
+        if (area && area.getAttribute('data-cetak-otomatis') === '1') {
+          window.addEventListener('load', function () {
+            setTimeout(function () {
+              window.print();
+            }, 350);
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

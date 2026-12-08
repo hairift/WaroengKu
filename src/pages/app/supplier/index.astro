@@ -1,0 +1,184 @@
+---
+import { Icon } from 'astro-icon/components';
+import AppLayout from '../../../layouts/AppLayout.astro';
+import Badge from '../../../components/Badge.astro';
+import Alert from '../../../components/Alert.astro';
+import EmptyState from '../../../components/EmptyState.astro';
+import { jaga } from '../../../lib/auth/guard.js';
+import { IZIN, punyaIzin } from '../../../lib/permissions.js';
+import { daftarSupplier, buatSupplier } from '../../../services/supplier.service.js';
+import { formatRupiah, keSen } from '../../../lib/money.js';
+import { formKeObjek } from '../../../lib/http.js';
+import { pesanAman } from '../../../lib/errors.js';
+
+const sesi = await jaga(Astro, [IZIN.SUPPLIER_LIHAT]);
+if (sesi.redirect) return sesi.redirect;
+
+const bolehKelola = punyaIzin(sesi.pengguna.peran, IZIN.SUPPLIER_KELOLA);
+
+let galat = '';
+let fieldErrors = {};
+let nilai = {};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const data = formKeObjek(form);
+  nilai = data;
+  try {
+    if (!bolehKelola) throw new Error('Anda tidak memiliki akses untuk menambah supplier.');
+    if (String(data.aksi) !== 'buat') throw new Error('Aksi tidak dikenali.');
+    const id = await buatSupplier(data);
+    return Astro.redirect(`/app/supplier/${id}?ok=${encodeURIComponent('Supplier berhasil ditambahkan.')}`);
+  } catch (error) {
+    galat = pesanAman(error);
+    fieldErrors = error?.fieldErrors ?? {};
+  }
+}
+
+const cari = Astro.url.searchParams.get('cari') ?? '';
+const supplier = await daftarSupplier({ cari });
+const totalUtangSen = supplier.reduce((total, s) => total + keSen(s.utang), 0);
+---
+
+<AppLayout
+  judul="Supplier"
+  deskripsi="Daftar pemasok barang beserta nilai pembelian dan utang berjalan."
+  remah={[{ label: 'Supplier' }]}
+  lebar="lebar"
+>
+  {bolehKelola && (
+    <a slot="aksi-header" href="#supplier-baru" class="tombol tombol-utama">
+      <Icon name="lucide:plus" class="h-4 w-4" stroke-width={2} />
+      Supplier baru
+    </a>
+  )}
+
+  <div class="space-y-3">
+    {galat && <Alert jenis="bahaya" pesan={galat} />}
+
+    <form method="GET" class="kartu flex flex-wrap items-end gap-2 p-3">
+      <div class="min-w-[200px] flex-1">
+        <label for="cari" class="label-form !text-[11px]">Cari supplier</label>
+        <input id="cari" name="cari" value={cari} class="input-form !py-1.5" placeholder="Nama, kontak, atau telepon" />
+      </div>
+      <button type="submit" class="tombol tombol-sekunder">
+        <Icon name="lucide:search" class="h-4 w-4" stroke-width={2} />
+        Cari
+      </button>
+    </form>
+
+    <div class="grid gap-3 sm:grid-cols-3">
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Jumlah supplier</p>
+        <p class="angka text-[18px] font-bold text-navy-900">{supplier.length}</p>
+      </div>
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Total utang berjalan</p>
+        <p class="angka text-[18px] font-bold text-[#8f2626]">{formatRupiah(totalUtangSen)}</p>
+      </div>
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Supplier dengan utang</p>
+        <p class="angka text-[18px] font-bold text-navy-900">{supplier.filter((s) => Number(s.utang) > 0).length}</p>
+      </div>
+    </div>
+
+    <div class="kartu overflow-hidden">
+      {supplier.length === 0 ? (
+        <EmptyState
+          ikon="truck"
+          judul="Belum ada supplier"
+          pesan="Tambahkan supplier agar pembelian barang bisa dicatat dan utang dagang terpantau."
+        />
+      ) : (
+        <div class="overflow-x-auto">
+          <table class="tabel">
+            <thead>
+              <tr>
+                <th>Supplier</th>
+                <th>Kontak</th>
+                <th class="text-right">Total pembelian</th>
+                <th class="text-right">Utang</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {supplier.map((baris) => (
+                <tr>
+                  <td>
+                    <a href={`/app/supplier/${baris.id}`} class="text-[12.5px] font-semibold text-ink hover:text-brand-700">
+                      {baris.nama}
+                    </a>
+                    <p class="text-[11px] text-muted">{baris.alamat ?? '-'}</p>
+                  </td>
+                  <td class="text-[12px] text-muted">
+                    <p>{baris.kontak ?? '-'}</p>
+                    <p class="angka text-[11px]">{baris.telepon ?? '-'}</p>
+                  </td>
+                  <td class="angka text-right text-[12.5px]">{formatRupiah(baris.totalPembelian)}</td>
+                  <td class="angka text-right text-[12.5px] font-semibold">
+                    {Number(baris.utang) > 0 ? formatRupiah(baris.utang) : '-'}
+                  </td>
+                  <td>
+                    {baris.aktif ? <Badge nada="sukses" label="Aktif" /> : <Badge nada="netral" label="Nonaktif" />}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+
+    {bolehKelola && (
+      <div id="supplier-baru" class="kartu p-4">
+        <h2 class="text-[13px] font-bold text-navy-900">Tambah supplier</h2>
+        <form method="POST" class="mt-2.5 grid gap-2 sm:grid-cols-2">
+          <input type="hidden" name="aksi" value="buat" />
+          <div class="sm:col-span-2">
+            <label for="nama" class="label-form !text-[11px]">Nama supplier <span class="text-danger">*</span></label>
+            <input
+              id="nama"
+              name="nama"
+              required
+              minlength="2"
+              class="input-form !py-1.5 !text-[12px]"
+              value={nilai.nama ?? ''}
+              placeholder="Contoh: Toko Grosir Sinar Jaya"
+            />
+            {fieldErrors.nama && <p class="galat-field">{fieldErrors.nama}</p>}
+          </div>
+          <div>
+            <label for="kontak" class="label-form !text-[11px]">Nama kontak</label>
+            <input id="kontak" name="kontak" class="input-form !py-1.5 !text-[12px]" value={nilai.kontak ?? ''} />
+          </div>
+          <div>
+            <label for="telepon" class="label-form !text-[11px]">Telepon / WhatsApp</label>
+            <input id="telepon" name="telepon" class="input-form !py-1.5 !text-[12px]" value={nilai.telepon ?? ''} />
+          </div>
+          <div>
+            <label for="email" class="label-form !text-[11px]">Email</label>
+            <input id="email" name="email" type="email" class="input-form !py-1.5 !text-[12px]" value={nilai.email ?? ''} />
+            {fieldErrors.email && <p class="galat-field">{fieldErrors.email}</p>}
+          </div>
+          <div>
+            <label for="alamat" class="label-form !text-[11px]">Alamat</label>
+            <input id="alamat" name="alamat" class="input-form !py-1.5 !text-[12px]" value={nilai.alamat ?? ''} />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="catatan" class="label-form !text-[11px]">Catatan</label>
+            <input
+              id="catatan"
+              name="catatan"
+              class="input-form !py-1.5 !text-[12px]"
+              value={nilai.catatan ?? ''}
+              placeholder="Jadwal kirim, syarat pembayaran, dsb."
+            />
+          </div>
+          <div class="sm:col-span-2">
+            <button type="submit" class="tombol tombol-utama">Simpan supplier</button>
+          </div>
+        </form>
+      </div>
+    )}
+  </div>
+</AppLayout>

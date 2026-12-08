@@ -1,0 +1,183 @@
+---
+import Photo from './Photo.astro';
+
+const {
+  produk = null,
+  kategori = [],
+  satuan = [],
+  supplier = [],
+  nilai = {},
+  fieldErrors = {},
+  aksi = '',
+  tombol = 'Simpan produk',
+} = Astro.props;
+
+const ambil = (kunci, bawaan = '') => (nilai[kunci] !== undefined ? nilai[kunci] : (produk?.[kunci] ?? bawaan));
+const galat = (kunci) => fieldErrors[kunci];
+const opsiSatuan = Array.isArray(satuan) ? satuan : [];
+---
+
+<form method="POST" action={aksi} enctype="multipart/form-data" class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]" novalidate>
+  <div class="space-y-4">
+    <div class="kartu p-4">
+      <h2 class="mb-3 text-[13px] font-bold text-navy-900">Informasi produk</h2>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label for="nama" class="label-form">Nama produk <span class="text-danger">*</span></label>
+          <input
+            id="nama"
+            name="nama"
+            required
+            minlength="2"
+            class="input-form"
+            value={ambil('nama')}
+            aria-invalid={galat('nama') ? 'true' : undefined}
+            placeholder="Contoh: Indomie Goreng"
+          />
+          {galat('nama') && <p class="galat-field">{galat('nama')}</p>}
+        </div>
+
+        <div>
+          <label for="sku" class="label-form">SKU / kode barang</label>
+          <input id="sku" name="sku" class="input-form" value={ambil('sku')} placeholder="Kosongkan untuk otomatis" />
+          <p class="bantuan">Kode unik internal. Boleh dikosongkan.</p>
+          {galat('sku') && <p class="galat-field">{galat('sku')}</p>}
+        </div>
+
+        <div>
+          <label for="barcode" class="label-form">Barcode</label>
+          <input id="barcode" name="barcode" class="input-form" value={ambil('barcode')} placeholder="Pindai atau ketik barcode" />
+          {galat('barcode') && <p class="galat-field">{galat('barcode')}</p>}
+        </div>
+
+        <div>
+          <label for="categoryId" class="label-form">Kategori</label>
+          <select id="categoryId" name="categoryId" class="input-form">
+            <option value="">Tanpa kategori</option>
+            {kategori.map((k) => (
+              <option value={k.id} selected={String(ambil('categoryId')) === String(k.id)}>{k.nama}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label for="supplierId" class="label-form">Supplier utama</label>
+          <select id="supplierId" name="supplierId" class="input-form">
+            <option value="">Tidak ditentukan</option>
+            {supplier.map((s) => (
+              <option value={s.id} selected={String(ambil('supplierId')) === String(s.id)}>{s.nama}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label for="satuanDasarId" class="label-form">Satuan dasar <span class="text-danger">*</span></label>
+          <select id="satuanDasarId" name="satuanDasarId" class="input-form" required>
+            <option value="">Pilih satuan…</option>
+            {opsiSatuan.map((s) => (
+              <option value={s.id} selected={String(ambil('satuanDasarId')) === String(s.id)}>{s.nama} ({s.kode})</option>
+            ))}
+          </select>
+          <p class="bantuan">Satuan terkecil, misalnya pcs, kg, atau botol. Dipakai untuk stok dan struk.</p>
+        </div>
+
+        <div>
+          <label for="deskripsi" class="label-form">Deskripsi</label>
+          <input id="deskripsi" name="deskripsi" class="input-form" value={ambil('deskripsi')} placeholder="Opsional" />
+        </div>
+      </div>
+    </div>
+
+    <div class="kartu p-4">
+      <h2 class="mb-3 text-[13px] font-bold text-navy-900">Harga dan stok</h2>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label for="hargaBeli" class="label-form">Harga beli (Rp)</label>
+          <input
+            id="hargaBeli"
+            name="hargaBeli"
+            inputmode="decimal"
+            class="input-form angka"
+            value={ambil('hargaBeli', '0')}
+            aria-invalid={galat('hargaBeli') ? 'true' : undefined}
+          />
+          <p class="bantuan">Dipakai untuk menghitung perkiraan keuntungan.</p>
+          {galat('hargaBeli') && <p class="galat-field">{galat('hargaBeli')}</p>}
+        </div>
+
+        <div>
+          <label for="hargaJual" class="label-form">Harga jual (Rp) <span class="text-danger">*</span></label>
+          <input
+            id="hargaJual"
+            name="hargaJual"
+            inputmode="decimal"
+            class="input-form angka"
+            value={ambil('hargaJual', '0')}
+            aria-invalid={galat('hargaJual') ? 'true' : undefined}
+          />
+          {galat('hargaJual') && <p class="galat-field">{galat('hargaJual')}</p>}
+        </div>
+
+        {!produk && (
+          <div>
+            <label for="stokAwal" class="label-form">Stok awal</label>
+            <input id="stokAwal" name="stokAwal" inputmode="decimal" class="input-form angka" value={ambil('stokAwal', '0')} />
+            <p class="bantuan">Tercatat sebagai mutasi stok "stok awal".</p>
+          </div>
+        )}
+
+        <div>
+          <label for="stokMinimal" class="label-form">Stok minimal</label>
+          <input id="stokMinimal" name="stokMinimal" inputmode="decimal" class="input-form angka" value={ambil('stokMinimal', '5')} />
+          <p class="bantuan">Muncul peringatan bila stok mencapai angka ini.</p>
+        </div>
+      </div>
+
+      <div class="mt-3 space-y-2 border-t border-line pt-3">
+        <label class="flex items-start gap-2 text-[12.5px]">
+          <input type="checkbox" name="lacakStok" class="mt-0.5 h-3.5 w-3.5" checked={ambil('lacakStok', true) ? true : false} />
+          <span>
+            <span class="font-medium text-ink">Lacak stok produk ini</span>
+            <span class="block text-[11px] text-muted">Matikan untuk produk jasa atau barang yang tidak dihitung stoknya.</span>
+          </span>
+        </label>
+        <label class="flex items-start gap-2 text-[12.5px]">
+          <input type="checkbox" name="aktif" class="mt-0.5 h-3.5 w-3.5" checked={ambil('aktif', true) ? true : false} />
+          <span>
+            <span class="font-medium text-ink">Produk aktif dan bisa dijual</span>
+            <span class="block text-[11px] text-muted">Produk nonaktif tidak muncul di halaman kasir.</span>
+          </span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="space-y-4">
+    <div class="kartu p-4">
+      <h2 class="mb-2 text-[13px] font-bold text-navy-900">Foto produk</h2>
+      <div class="flex items-center gap-3">
+        <Photo fotoPath={produk?.fotoPath} nama={ambil('nama', 'Produk')} kelas="h-16 w-16" />
+        <div class="min-w-0 flex-1">
+          <input
+            type="file"
+            name="foto"
+            accept="image/jpeg,image/png,image/webp"
+            class="w-full text-[11px] file:mr-2 file:rounded file:border file:border-line file:bg-surface file:px-2 file:py-1 file:text-[11px]"
+            aria-label="Unggah foto produk"
+          />
+          <p class="bantuan">JPG, PNG, atau WEBP. Maksimal 2 MB.</p>
+        </div>
+      </div>
+      <p class="mt-2 text-[11px] leading-snug text-muted">
+        Gunakan foto asli barang Anda. WaroengKu tidak menyertakan foto produk pihak ketiga tanpa izin.
+      </p>
+    </div>
+
+    <div class="kartu p-4">
+      <button type="submit" class="tombol tombol-utama w-full">{tombol}</button>
+      <a href="/app/produk" class="tombol tombol-sekunder mt-2 w-full">Batal</a>
+    </div>
+  </div>
+</form>

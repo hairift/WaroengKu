@@ -1,0 +1,232 @@
+---
+import { Icon } from 'astro-icon/components';
+import AppLayout from '../../../layouts/AppLayout.astro';
+import Badge from '../../../components/Badge.astro';
+import Alert from '../../../components/Alert.astro';
+import { jaga } from '../../../lib/auth/guard.js';
+import { IZIN, punyaIzin } from '../../../lib/permissions.js';
+import { ambilPembelian, bayarUtang } from '../../../services/purchase.service.js';
+import { formatRupiah, formatQty } from '../../../lib/money.js';
+import { formatTanggal, formatTanggalWaktu, hariTerlambat } from '../../../lib/dates.js';
+import { formKeObjek, ipKlien } from '../../../lib/http.js';
+import { pesanAman, AppError } from '../../../lib/errors.js';
+
+const sesi = await jaga(Astro, [IZIN.PEMBELIAN_LIHAT]);
+if (sesi.redirect) return sesi.redirect;
+
+const id = Number(Astro.params.id);
+const bolehKelola = punyaIzin(sesi.pengguna.peran, IZIN.UTANG_KELOLA);
+
+let galat = '';
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const data = formKeObjek(form);
+  try {
+    if (!bolehKelola) throw new AppError('Anda tidak memiliki akses untuk membayar utang.', { status: 403 });
+    if (String(data.aksi) !== 'bayar_utang') throw new AppError('Aksi tidak dikenali.');
+
+    const pembelian = await ambilPembelian(id);
+    if (!pembelian.utang) throw new AppError('Pembelian ini tidak memiliki utang.');
+
+    const hasil = await bayarUtang(pembelian.utang.id, {
+      jumlah: String(data.jumlah ?? '0'),
+      metode: String(data.metode ?? 'tunai'),
+      catatan: String(data.catatan ?? ''),
+      pengguna: sesi.pengguna,
+      ip: ipKlien(Astro.request),
+    });
+
+    const pesan = hasil.status === 'lunas' ? 'Utang pembelian ini sudah lunas.' : 'Pembayaran sebagian dicatat.';
+    return Astro.redirect(`/app/pembelian/${id}?ok=${encodeURIComponent(pesan)}`);
+  } catch (error) {
+    galat = pesanAman(error);
+  }
+}
+
+const sukses = Astro.url.searchParams.get('ok') ?? '';
+const pembelian = await ambilPembelian(id);
+
+const sisaSen = pembelian.utang ? Number(pembelian.utang.total) - Number(pembelian.utang.dibayar) : 0;
+const labelStatus = {
+  lunas: { teks: 'Lunas', nada: 'sukses' },
+  sebagian: { teks: 'Dibayar sebagian', nada: 'peringatan' },
+  belum_bayar: { teks: 'Belum dibayar', nada: 'bahaya' },
+};
+---
+
+<AppLayout
+  judul={`Pembelian ${pembelian.nomorPembelian}`}
+  remah={[{ label: 'Pembelian', href: '/app/pembelian' }, { label: pembelian.nomorPembelian }]}
+  lebar="lebar"
+>
+  <div slot="aksi-header" class="flex items-center gap-2">
+    <a href="/app/pembelian" class="tombol tombol-sekunder">
+      <Icon name="lucide:arrow-left" class="h-4 w-4" stroke-width={2} />
+      Daftar pembelian
+    </a>
+  </div>
+
+  <div class="space-y-3">
+    {sukses && <Alert jenis="sukses" pesan={sukses} />}
+    {galat && <Alert jenis="bahaya" pesan={galat} />}
+
+    <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div class="kartu overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+          <div>
+            <p class="text-[13px] font-semibold text-navy-900">
+              <a href={`/app/supplier/${pembelian.supplierId}`} class="hover:underline">{pembelian.namaSupplier ?? '-'}</a>
+            </p>
+            <p class="text-[11.5px] text-muted">
+              {formatTanggal(pembelian.tanggal)} · dicatat oleh {pembelian.namaPengguna ?? '-'}
+            </p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <Badge
+              nada={labelStatus[pembelian.statusPembayaran]?.nada}
+              label={labelStatus[pembelian.statusPembayaran]?.teks ?? pembelian.statusPembayaran}
+            />
+            <Badge nada="netral" label={pembelian.metodePembayaran} />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="tabel">
+            <thead>
+              <tr>
+                <th>Barang</th>
+                <th class="text-right">Jumlah</th>
+                <th class="text-right">Harga satuan</th>
+                <th class="text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pembelian.item.map((item) => (
+                <tr>
+                  <td>
+                    <a href={`/app/produk/${item.productId}`} class="text-[12.5px] font-medium text-ink hover:text-brand-700">
+                      {item.namaProduk}
+                    </a>
+                    <p class="text-[11px] text-muted">
+                      Masuk {formatQty(item.qtyDasar)} satuan dasar
+                    </p>
+                  </td>
+                  <td class="angka text-right text-[12.5px]">{formatQty(item.qty)} {item.satuan}</td>
+                  <td class="angka text-right text-[12.5px]">{formatRupiah(item.hargaSatuan)}</td>
+                  <td class="angka text-right text-[12.5px] font-semibold">{formatRupiah(item.totalBaris)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="border-t border-line px-4 py-3">
+          <dl class="ml-auto max-w-xs space-y-1 text-[12.5px]">
+            <div class="flex justify-between"><dt class="text-muted">Subtotal</dt><dd class="angka">{formatRupiah(pembelian.subtotal)}</dd></div>
+            {Number(pembelian.diskon) > 0 && (
+              <div class="flex justify-between"><dt class="text-muted">Diskon</dt><dd class="angka">−{formatRupiah(pembelian.diskon)}</dd></div>
+            )}
+            {Number(pembelian.biayaTambahan) > 0 && (
+              <div class="flex justify-between"><dt class="text-muted">Biaya tambahan</dt><dd class="angka">{formatRupiah(pembelian.biayaTambahan)}</dd></div>
+            )}
+            <div class="flex justify-between border-t border-line pt-1 text-[14px] font-bold">
+              <dt>Total</dt><dd class="angka">{formatRupiah(pembelian.total)}</dd>
+            </div>
+            <div class="flex justify-between"><dt class="text-muted">Dibayar</dt><dd class="angka">{formatRupiah(pembelian.dibayar)}</dd></div>
+            {sisaSen > 0 && (
+              <div class="flex justify-between font-semibold text-[#8f2626]">
+                <dt>Sisa utang</dt><dd class="angka">{formatRupiah(sisaSen)}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
+
+        {pembelian.catatan && (
+          <div class="border-t border-line bg-canvas px-4 py-2.5 text-[12px] text-muted">
+            <span class="font-semibold text-ink">Catatan:</span> {pembelian.catatan}
+          </div>
+        )}
+      </div>
+
+      <div class="space-y-3">
+        {pembelian.utang ? (
+          <div class="kartu p-4">
+            <h2 class="text-[13px] font-bold text-navy-900">Utang supplier</h2>
+            <div class="mt-1.5 rounded-lg border border-[#f3e0b5] bg-warning-soft px-3 py-2">
+              <p class="text-[11.5px] font-semibold text-[#7a5209]">
+                {sisaSen > 0 ? 'Sisa yang harus dibayar' : 'Sudah lunas'}
+              </p>
+              <p class="angka text-[16px] font-bold text-[#7a5209]">{formatRupiah(sisaSen)}</p>
+              {pembelian.utang.jatuhTempo && (
+                <p class="text-[11px] text-[#7a5209]/80">
+                  Jatuh tempo {formatTanggal(pembelian.utang.jatuhTempo)}
+                  {hariTerlambat(pembelian.utang.jatuhTempo) > 0
+                    ? ` · terlambat ${hariTerlambat(pembelian.utang.jatuhTempo)} hari`
+                    : ''}
+                </p>
+              )}
+            </div>
+
+            {bolehKelola && sisaSen > 0 && (
+              <form method="POST" class="mt-2.5 space-y-2">
+                <input type="hidden" name="aksi" value="bayar_utang" />
+                <div>
+                  <label for="jumlah" class="label-form !text-[11px]">Jumlah dibayar</label>
+                  <input
+                    id="jumlah"
+                    name="jumlah"
+                    inputmode="decimal"
+                    required
+                    class="input-form angka !py-1.5 !text-[12px]"
+                    placeholder={formatRupiah(sisaSen).replace('Rp ', '')}
+                  />
+                </div>
+                <div>
+                  <label for="metode" class="label-form !text-[11px]">Metode</label>
+                  <select id="metode" name="metode" class="input-form !py-1.5 !text-[12px]">
+                    <option value="tunai">Tunai</option>
+                    <option value="transfer">Transfer</option>
+                    <option value="qris">QRIS</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="catatanBayar" class="label-form !text-[11px]">Catatan</label>
+                  <input id="catatanBayar" name="catatan" class="input-form !py-1.5 !text-[12px]" placeholder="Opsional" />
+                </div>
+                <button type="submit" class="tombol tombol-utama w-full">Catat pembayaran</button>
+                <p class="text-[11px] leading-snug text-muted">
+                  Pembayaran otomatis mengurangi saldo kas sesuai metode yang dipilih.
+                </p>
+              </form>
+            )}
+          </div>
+        ) : (
+          <div class="kartu p-4">
+            <h2 class="text-[13px] font-bold text-navy-900">Pembayaran</h2>
+            <p class="mt-1 text-[12px] text-muted">Pembelian ini dibayar tunai penuh, tidak ada utang.</p>
+          </div>
+        )}
+
+        {pembelian.pembayaran.length > 0 && (
+          <div class="kartu">
+            <div class="border-b border-line px-4 py-3">
+              <h2 class="text-[13px] font-bold text-navy-900">Riwayat pembayaran</h2>
+            </div>
+            <ul class="divide-y divide-line">
+              {pembelian.pembayaran.map((bayar) => (
+                <li class="flex items-center justify-between px-4 py-2">
+                  <div>
+                    <p class="text-[12px] capitalize text-ink">{bayar.metode}</p>
+                    <p class="text-[11px] text-muted">{formatTanggalWaktu(bayar.dibayarPada)}</p>
+                  </div>
+                  <p class="angka text-[12.5px] font-semibold">{formatRupiah(bayar.jumlah)}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+</AppLayout>

@@ -1,0 +1,27 @@
+---
+import { Icon } from 'astro-icon/components';
+
+const { jenis = 'info', judul = '', pesan = '', bisaDitutup = false } = Astro.props;
+
+const gaya = {
+  info: { kotak: 'border-navy-100 bg-navy-50 text-navy-900', ikon: 'info', warnaIkon: 'text-navy-600' },
+  sukses: { kotak: 'border-[#c7e6d7] bg-success-soft text-[#175e40]', ikon: 'check-circle-2', warnaIkon: 'text-success' },
+  peringatan: { kotak: 'border-[#f3e0b5] bg-warning-soft text-[#7a5209]', ikon: 'alert-triangle', warnaIkon: 'text-warning' },
+  bahaya: { kotak: 'border-[#f6c9c9] bg-danger-soft text-[#8f2626]', ikon: 'alert-circle', warnaIkon: 'text-danger' },
+}[jenis] ?? null;
+---
+
+<div class:list={['flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-[13px]', gaya.kotak]} role={jenis === 'bahaya' ? 'alert' : 'status'}>
+  <Icon name={`lucide:${gaya.ikon}`} class:list={['mt-0.5 h-4 w-4 shrink-0', gaya.warnaIkon]} stroke-width={2} />
+  <div class="min-w-0 flex-1">
+    {judul && <p class="font-semibold">{judul}</p>}
+    <div class:list={[judul ? 'mt-0.5' : '', 'leading-relaxed']}>
+      <slot>{pesan}</slot>
+    </div>
+  </div>
+  {bisaDitutup && (
+    <button type="button" class="shrink-0 rounded p-0.5 opacity-60 hover:opacity-100" data-tutup-alert aria-label="Tutup pemberitahuan">
+      <Icon name="lucide:x" class="h-3.5 w-3.5" stroke-width={2.2} />
+    </button>
+  )}
+</div>

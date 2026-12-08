@@ -1,0 +1,18 @@
+---
+import AppLayout from '../layouts/AppLayout.astro';
+import EmptyState from '../components/EmptyState.astro';
+
+Astro.response.status = 404;
+---
+
+<AppLayout judul="Halaman tidak ditemukan" remah={[{ label: '404' }]}>
+  <div class="kartu">
+    <EmptyState
+      ikon="map-pin-off"
+      judul="Halaman yang Anda cari tidak ada"
+      pesan="Alamatnya mungkin salah ketik atau halaman sudah dipindahkan. Silakan kembali ke dashboard."
+      aksiLabel="Kembali ke dashboard"
+      aksiHref="/app"
+    />
+  </div>
+</AppLayout>

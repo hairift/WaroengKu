@@ -1,0 +1,162 @@
+---
+import { Icon } from 'astro-icon/components';
+import AppLayout from '../../../layouts/AppLayout.astro';
+import Badge from '../../../components/Badge.astro';
+import Alert from '../../../components/Alert.astro';
+import EmptyState from '../../../components/EmptyState.astro';
+import Pagination from '../../../components/Pagination.astro';
+import { jaga } from '../../../lib/auth/guard.js';
+import { IZIN, punyaIzin } from '../../../lib/permissions.js';
+import { daftarPembelian, daftarUtang } from '../../../services/purchase.service.js';
+import { daftarSupplier } from '../../../services/supplier.service.js';
+import { formatRupiah } from '../../../lib/money.js';
+import { formatTanggal, awalHariJakarta, akhirHariJakarta, hariIniJakarta, geserTanggal } from '../../../lib/dates.js';
+
+const sesi = await jaga(Astro, [IZIN.PEMBELIAN_LIHAT]);
+if (sesi.redirect) return sesi.redirect;
+
+const parameter = Astro.url.searchParams;
+const bolehKelola = punyaIzin(sesi.pengguna.peran, IZIN.PEMBELIAN_KELOLA);
+
+const supplierId = parameter.get('supplier') ? Number(parameter.get('supplier')) : null;
+const dari = parameter.get('dari') ?? geserTanggal(hariIniJakarta(), -29);
+const sampai = parameter.get('sampai') ?? hariIniJakarta();
+const halaman = Number(parameter.get('halaman') ?? 1);
+
+const [hasil, supplier, utang] = await Promise.all([
+  daftarPembelian({
+    supplierId: supplierId || undefined,
+    dari: awalHariJakarta(dari),
+    sampai: akhirHariJakarta(sampai),
+    halaman,
+    perHalaman: 20,
+  }),
+  daftarSupplier(),
+  daftarUtang({ status: 'semua' }),
+]);
+
+const sukses = parameter.get('ok') ?? '';
+
+const labelStatus = {
+  lunas: { teks: 'Lunas', nada: 'sukses' },
+  sebagian: { teks: 'Dibayar sebagian', nada: 'peringatan' },
+  belum_bayar: { teks: 'Belum dibayar', nada: 'bahaya' },
+};
+---
+
+<AppLayout
+  judul="Pembelian"
+  deskripsi="Catat barang masuk dari supplier dan pantau utang dagang."
+  remah={[{ label: 'Pembelian' }]}
+  lebar="lebar"
+>
+  {bolehKelola && (
+    <a slot="aksi-header" href="/app/pembelian/baru" class="tombol tombol-utama">
+      <Icon name="lucide:plus" class="h-4 w-4" stroke-width={2} />
+      Pembelian baru
+    </a>
+  )}
+
+  <div class="space-y-3">
+    {sukses && <Alert jenis="sukses" pesan={sukses} />}
+
+    <div class="grid gap-3 sm:grid-cols-3">
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Nilai pembelian periode ini</p>
+        <p class="angka text-[18px] font-bold text-navy-900">{formatRupiah(hasil.nilaiSen)}</p>
+        <p class="text-[11px] text-muted">{hasil.total} transaksi</p>
+      </div>
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Utang supplier berjalan</p>
+        <p class="angka text-[18px] font-bold text-[#8f2626]">{formatRupiah(utang.totalSisaSen)}</p>
+        <p class="text-[11px] text-muted">{utang.jumlahBelumLunas} tagihan belum lunas</p>
+      </div>
+      <div class="kartu p-3">
+        <p class="text-[11.5px] text-muted">Jatuh tempo terlewat</p>
+        <p class="angka text-[18px] font-bold text-[#7a5209]">{utang.jumlahTerlambat}</p>
+        <a href="/app/utang" class="text-[11px] font-semibold text-brand-700 underline">Lihat daftar utang</a>
+      </div>
+    </div>
+
+    <form method="GET" class="kartu flex flex-wrap items-end gap-2 p-3">
+      <div class="min-w-[180px] flex-1">
+        <label for="supplier" class="label-form !text-[11px]">Supplier</label>
+        <select id="supplier" name="supplier" class="input-form !py-1.5 !text-[12px]">
+          <option value="">Semua supplier</option>
+          {supplier.map((s) => (
+            <option value={s.id} selected={supplierId === s.id}>{s.nama}</option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label for="dari" class="label-form !text-[11px]">Dari</label>
+        <input id="dari" type="date" name="dari" value={dari} class="input-form !py-1.5 !text-[12px]" />
+      </div>
+      <div>
+        <label for="sampai" class="label-form !text-[11px]">Sampai</label>
+        <input id="sampai" type="date" name="sampai" value={sampai} class="input-form !py-1.5 !text-[12px]" />
+      </div>
+      <button type="submit" class="tombol tombol-sekunder">
+        <Icon name="lucide:filter" class="h-4 w-4" stroke-width={2} />
+        Terapkan
+      </button>
+    </form>
+
+    <div class="kartu overflow-hidden">
+      {hasil.baris.length === 0 ? (
+        <EmptyState
+          ikon="truck"
+          judul="Belum ada pembelian"
+          pesan="Catat pembelian saat barang datang agar stok dan harga beli selalu akurat."
+          aksiLabel={bolehKelola ? 'Catat pembelian' : ''}
+          aksiHref="/app/pembelian/baru"
+        />
+      ) : (
+        <div class="overflow-x-auto">
+          <table class="tabel">
+            <thead>
+              <tr>
+                <th>Nomor</th>
+                <th>Tanggal</th>
+                <th>Supplier</th>
+                <th class="text-right">Total</th>
+                <th class="text-right">Sisa</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {hasil.baris.map((baris) => (
+                <tr>
+                  <td>
+                    <a href={`/app/pembelian/${baris.id}`} class="angka text-[12.5px] font-semibold text-ink hover:text-brand-700">
+                      {baris.nomorPembelian}
+                    </a>
+                    <p class="text-[11px] text-muted">{baris.namaPengguna ?? '-'}</p>
+                  </td>
+                  <td class="whitespace-nowrap text-[12px] text-muted">{formatTanggal(baris.tanggal)}</td>
+                  <td class="text-[12.5px]">{baris.namaSupplier ?? '-'}</td>
+                  <td class="angka text-right text-[12.5px] font-semibold">{formatRupiah(baris.total)}</td>
+                  <td class="angka text-right text-[12.5px]">
+                    {Number(baris.sisaTagihan) > 0 ? formatRupiah(baris.sisaTagihan) : '-'}
+                  </td>
+                  <td>
+                    <Badge
+                      nada={labelStatus[baris.statusPembayaran]?.nada}
+                      label={labelStatus[baris.statusPembayaran]?.teks ?? baris.statusPembayaran}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <Pagination
+        halaman={hasil.halaman}
+        total={hasil.total}
+        perHalaman={hasil.perHalaman}
+        parameter={{ supplier: supplierId ?? '', dari, sampai }}
+      />
+    </div>
+  </div>
+</AppLayout>

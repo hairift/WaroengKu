@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Foto produk belum tersedia">
+  <rect width="200" height="200" fill="#F7F8FA"/>
+  <rect x="0" y="0" width="200" height="200" fill="url(#pola)" opacity="0.5"/>
+  <defs>
+    <pattern id="pola" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M0 20L20 0" stroke="#E4E7EC" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <g fill="none" stroke="#AEBFDA" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="62" y="66" width="76" height="58" rx="8"/>
+    <path d="M62 88l22 18 16-14 16 14 22-18"/>
+    <circle cx="82" cy="80" r="6"/>
+  </g>
+  <text x="100" y="152" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#697586">FOTO BELUM ADA</text>
+</svg>

@@ -1,0 +1,7 @@
+---
+// Halaman akar hanya mengarahkan pengguna ke tempat yang tepat.
+if (Astro.locals.pengguna) {
+  return Astro.redirect('/app');
+}
+return Astro.redirect('/login');
+---

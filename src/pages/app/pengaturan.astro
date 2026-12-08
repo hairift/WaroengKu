@@ -1,0 +1,245 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import Alert from '../../components/Alert.astro';
+import Badge from '../../components/Badge.astro';
+import { jaga } from '../../lib/auth/guard.js';
+import { IZIN, punyaIzin } from '../../lib/permissions.js';
+import { ambilToko, simpanToko, buatAkunKas } from '../../services/settings.service.js';
+import { daftarAkunKasDenganSaldo } from '../../services/finance.service.js';
+import { formatRupiah } from '../../lib/money.js';
+import { formKeObjek } from '../../lib/http.js';
+import { pesanAman, AppError } from '../../lib/errors.js';
+
+const sesi = await jaga(Astro, [IZIN.PENGATURAN_LIHAT]);
+if (sesi.redirect) return sesi.redirect;
+
+const bolehKelola = punyaIzin(sesi.pengguna.peran, IZIN.PENGATURAN_KELOLA);
+
+let galat = '';
+let fieldErrors = {};
+let nilai = {};
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const data = formKeObjek(form);
+  const aksi = String(data.aksi ?? '');
+  nilai = data;
+
+  try {
+    if (!bolehKelola) throw new AppError('Hanya pemilik yang dapat mengubah pengaturan.', { status: 403 });
+
+    if (aksi === 'akun_kas') {
+      await buatAkunKas({
+        nama: String(data.nama ?? ''),
+        jenis: String(data.jenis ?? 'tunai'),
+        saldoAwal: String(data.saldoAwal ?? '0'),
+      });
+      return Astro.redirect(`/app/pengaturan?ok=${encodeURIComponent('Akun kas ditambahkan.')}`);
+    }
+
+    await simpanToko({
+      ...data,
+      pajakAktif: data.pajakAktif === 'on',
+      pajakTermasukHarga: data.pajakTermasukHarga === 'on',
+      izinkanStokMinus: data.izinkanStokMinus === 'on',
+      logoPath: data.logoPath || null,
+    });
+    return Astro.redirect(`/app/pengaturan?ok=${encodeURIComponent('Pengaturan disimpan.')}`);
+  } catch (error) {
+    galat = pesanAman(error);
+    fieldErrors = error?.fieldErrors ?? {};
+  }
+}
+
+const sukses = Astro.url.searchParams.get('ok') ?? '';
+
+const [toko, akunSaldo] = await Promise.all([ambilToko(), daftarAkunKasDenganSaldo()]);
+
+const ambil = (kunci, bawaan = '') => (nilai[kunci] !== undefined ? nilai[kunci] : (toko[kunci] ?? bawaan));
+---
+
+<AppLayout judul="Pengaturan" deskripsi="Profil warung, pajak, nota, dan akun kas." remah={[{ label: 'Pengaturan' }]}>
+  <div class="space-y-3">
+    {sukses && <Alert jenis="sukses" pesan={sukses} />}
+    {galat && <Alert jenis="bahaya" pesan={galat} />}
+
+    {!bolehKelola && (
+      <Alert jenis="info" pesan="Anda dapat melihat pengaturan, tetapi hanya pemilik yang dapat mengubahnya." />
+    )}
+
+    <form method="POST" class="space-y-3">
+      <input type="hidden" name="aksi" value="simpan" />
+      <input type="hidden" name="logoPath" value={toko.logoPath ?? ''} />
+
+      <div class="kartu p-4">
+        <h2 class="text-[13px] font-bold text-navy-900">Profil warung</h2>
+        <p class="mt-1 text-[11.5px] text-muted">Nama dan alamat ini tercetak di bagian atas nota.</p>
+        <div class="mt-2.5 grid gap-2 sm:grid-cols-2">
+          <div class="sm:col-span-2">
+            <label for="nama" class="label-form !text-[11px]">Nama warung <span class="text-danger">*</span></label>
+            <input
+              id="nama"
+              name="nama"
+              required
+              class="input-form !py-1.5 !text-[12px]"
+              value={ambil('nama')}
+              disabled={!bolehKelola}
+            />
+            {fieldErrors.nama && <p class="galat-field">{fieldErrors.nama}</p>}
+          </div>
+          <div>
+            <label for="telepon" class="label-form !text-[11px]">Telepon</label>
+            <input id="telepon" name="telepon" class="input-form !py-1.5 !text-[12px]" value={ambil('telepon')} disabled={!bolehKelola} />
+          </div>
+          <div>
+            <label for="alamat" class="label-form !text-[11px]">Alamat</label>
+            <input id="alamat" name="alamat" class="input-form !py-1.5 !text-[12px]" value={ambil('alamat')} disabled={!bolehKelola} />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="footerNota" class="label-form !text-[11px]">Pesan di kaki nota</label>
+            <input
+              id="footerNota"
+              name="footerNota"
+              class="input-form !py-1.5 !text-[12px]"
+              value={ambil('footerNota')}
+              disabled={!bolehKelola}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="grid gap-3 lg:grid-cols-2">
+        <div class="kartu p-4">
+          <h2 class="text-[13px] font-bold text-navy-900">Pajak</h2>
+          <label class="mt-2 flex items-start gap-2 text-[12px]">
+            <input type="checkbox" name="pajakAktif" class="mt-0.5 h-3.5 w-3.5" checked={toko.pajakAktif} disabled={!bolehKelola} />
+            <span>
+              <span class="font-medium text-ink">Kenakan pajak pada penjualan</span>
+              <span class="block text-[11px] text-muted">Aktifkan hanya bila warung memang memungut pajak.</span>
+            </span>
+          </label>
+          <div class="mt-2">
+            <label for="pajakPersen" class="label-form !text-[11px]">Persentase pajak (%)</label>
+            <input
+              id="pajakPersen"
+              name="pajakPersen"
+              inputmode="decimal"
+              class="input-form angka !py-1.5 !text-[12px]"
+              value={toko.pajakPersen}
+              disabled={!bolehKelola}
+            />
+          </div>
+          <label class="mt-2 flex items-start gap-2 text-[12px]">
+            <input type="checkbox" name="pajakTermasukHarga" class="mt-0.5 h-3.5 w-3.5" checked={toko.pajakTermasukHarga} disabled={!bolehKelola} />
+            <span>
+              <span class="font-medium text-ink">Harga jual sudah termasuk pajak</span>
+              <span class="block text-[11px] text-muted">Bila dicentang, pajak tidak ditambahkan lagi ke total.</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="kartu p-4">
+          <h2 class="text-[13px] font-bold text-navy-900">Nota dan stok</h2>
+          <div class="mt-2">
+            <label for="ukuranKertasNota" class="label-form !text-[11px]">Ukuran kertas nota</label>
+            <select id="ukuranKertasNota" name="ukuranKertasNota" class="input-form !py-1.5 !text-[12px]" disabled={!bolehKelola}>
+              <option value="58mm" selected={toko.ukuranKertasNota === '58mm'}>58 mm (printer thermal kecil)</option>
+              <option value="80mm" selected={toko.ukuranKertasNota === '80mm'}>80 mm (printer thermal lebar)</option>
+              <option value="a4" selected={toko.ukuranKertasNota === 'a4'}>A4 (printer biasa)</option>
+            </select>
+          </div>
+          <div class="mt-2">
+            <label for="stokMinimalDefault" class="label-form !text-[11px]">Stok minimal bawaan</label>
+            <input
+              id="stokMinimalDefault"
+              name="stokMinimalDefault"
+              inputmode="decimal"
+              class="input-form angka !py-1.5 !text-[12px]"
+              value={toko.stokMinimalDefault}
+              disabled={!bolehKelola}
+            />
+            <p class="bantuan">Dipakai sebagai nilai awal saat menambah produk baru.</p>
+          </div>
+          <label class="mt-2 flex items-start gap-2 text-[12px]">
+            <input type="checkbox" name="izinkanStokMinus" class="mt-0.5 h-3.5 w-3.5" checked={toko.izinkanStokMinus} disabled={!bolehKelola} />
+            <span>
+              <span class="font-medium text-ink">Izinkan stok minus</span>
+              <span class="block text-[11px] text-muted">
+                Hanya untuk warung yang mencatat penjualan sebelum barang datang. Stok minus tetap tercatat di kartu stok.
+              </span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      {bolehKelola && (
+        <div class="kartu p-4">
+          <button type="submit" class="tombol tombol-utama">Simpan pengaturan</button>
+        </div>
+      )}
+    </form>
+
+    <div class="kartu overflow-hidden">
+      <div class="border-b border-line px-4 py-3">
+        <h2 class="text-[13px] font-bold text-navy-900">Akun kas</h2>
+        <p class="text-[11px] text-muted">Saldo dihitung dari saldo awal ditambah seluruh mutasi kas.</p>
+      </div>
+      <table class="tabel">
+        <thead>
+          <tr>
+            <th>Nama akun</th>
+            <th>Jenis</th>
+            <th class="text-right">Saldo awal</th>
+            <th class="text-right">Saldo sekarang</th>
+          </tr>
+        </thead>
+        <tbody>
+          {akunSaldo.map((a) => (
+            <tr>
+              <td class="text-[12.5px] font-medium text-ink">{a.nama}</td>
+              <td><Badge nada="netral" label={a.jenis} /></td>
+              <td class="angka text-right text-[12px] text-muted">{formatRupiah(a.saldoAwal)}</td>
+              <td class="angka text-right text-[12.5px] font-semibold">{formatRupiah(a.saldoSen)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {bolehKelola && (
+        <form method="POST" class="grid gap-2 border-t border-line px-4 py-3 sm:grid-cols-[minmax(0,1fr)_130px_140px_auto] sm:items-end">
+          <input type="hidden" name="aksi" value="akun_kas" />
+          <div>
+            <label for="namaAkun" class="label-form !text-[11px]">Nama akun baru</label>
+            <input id="namaAkun" name="nama" required minlength="2" class="input-form !py-1.5 !text-[12px]" placeholder="Contoh: Bank BRI" />
+          </div>
+          <div>
+            <label for="jenisAkun" class="label-form !text-[11px]">Jenis</label>
+            <select id="jenisAkun" name="jenis" class="input-form !py-1.5 !text-[12px]">
+              <option value="tunai">Tunai</option>
+              <option value="bank">Bank</option>
+              <option value="qris">QRIS</option>
+            </select>
+          </div>
+          <div>
+            <label for="saldoAwalAkun" class="label-form !text-[11px]">Saldo awal</label>
+            <input id="saldoAwalAkun" name="saldoAwal" inputmode="decimal" class="input-form angka !py-1.5 !text-[12px]" placeholder="0" />
+          </div>
+          <button type="submit" class="tombol tombol-sekunder">Tambah</button>
+        </form>
+      )}
+    </div>
+
+    <div class="kartu p-4">
+      <h2 class="text-[13px] font-bold text-navy-900">Informasi sistem</h2>
+      <dl class="mt-2 grid gap-1.5 text-[12px] sm:grid-cols-2">
+        <div><dt class="text-muted">Zona waktu</dt><dd>Asia/Jakarta (WIB)</dd></div>
+        <div><dt class="text-muted">Mata uang</dt><dd>Rupiah (IDR)</dd></div>
+        <div><dt class="text-muted">Versi aplikasi</dt><dd>1.0.0</dd></div>
+        <div><dt class="text-muted">Penyimpanan foto</dt><dd>Folder lokal server</dd></div>
+      </dl>
+      <p class="mt-2 text-[11px] leading-relaxed text-muted">
+        Perubahan pengaturan berlaku untuk transaksi berikutnya. Nota yang sudah tercetak tidak berubah.
+      </p>
+    </div>
+  </div>
+</AppLayout>

@@ -1,0 +1,33 @@
+---
+import AppLayout from '../../../layouts/AppLayout.astro';
+import FormPembelian from '../../../components/FormPembelian.svelte';
+import Alert from '../../../components/Alert.astro';
+import { jaga } from '../../../lib/auth/guard.js';
+import { IZIN } from '../../../lib/permissions.js';
+import { daftarSupplier } from '../../../services/supplier.service.js';
+import { daftarProdukPembelian } from '../../../services/product.service.js';
+
+const sesi = await jaga(Astro, [IZIN.PEMBELIAN_KELOLA]);
+if (sesi.redirect) return sesi.redirect;
+
+const [supplier, produk] = await Promise.all([
+  daftarSupplier().then((baris) => baris.filter((s) => s.aktif)),
+  daftarProdukPembelian(),
+]);
+---
+
+<AppLayout
+  judul="Pembelian baru"
+  deskripsi="Catat barang yang datang dari supplier."
+  remah={[{ label: 'Pembelian', href: '/app/pembelian' }, { label: 'Pembelian baru' }]}
+  lebar="lebar"
+>
+  <div class="space-y-3">
+    <Alert jenis="info" judul="Sebelum mencatat">
+      Isi harga beli sesuai faktur. Stok bertambah otomatis dan harga beli rata-rata produk akan
+      diperbarui, sehingga perkiraan keuntungan penjualan berikutnya tetap wajar.
+    </Alert>
+
+    <FormPembelian supplier={supplier} produk={produk} client:load />
+  </div>
+</AppLayout>

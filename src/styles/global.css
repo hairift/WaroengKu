@@ -1,0 +1,258 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans';
+
+/*
+ * Design token WaroengKu.
+ * Warna hangat (oranye) dipakai sebagai aksen aksi utama, navy untuk teks dan
+ * navigasi, serta krem sebagai latar lembut. Tidak ada gradient dekoratif.
+ */
+@theme {
+  --font-sans:
+    'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --color-navy-50: #eef2f8;
+  --color-navy-100: #d7e0ee;
+  --color-navy-200: #aebfda;
+  --color-navy-400: #4a6b9a;
+  --color-navy-600: #24406b;
+  --color-navy-700: #1d3557;
+  --color-navy-900: #172b4d;
+
+  --color-brand-50: #fef4e9;
+  --color-brand-100: #fde5c8;
+  --color-brand-200: #fbcb93;
+  --color-brand-400: #f5a44f;
+  --color-brand-500: #f28c28;
+  --color-brand-600: #d9761a;
+  --color-brand-700: #b25c13;
+
+  --color-cream: #fff8ed;
+  --color-surface: #ffffff;
+  --color-canvas: #f7f8fa;
+  --color-ink: #172033;
+  --color-muted: #697586;
+  --color-line: #e4e7ec;
+  --color-success: #21865b;
+  --color-success-soft: #e8f5ef;
+  --color-warning: #d99016;
+  --color-warning-soft: #fdf4e3;
+  --color-danger: #d64545;
+  --color-danger-soft: #fdecec;
+
+  --radius-card: 0.75rem;
+  --shadow-card: 0 1px 2px rgb(23 32 51 / 0.04), 0 1px 3px rgb(23 32 51 / 0.06);
+  --shadow-raised: 0 4px 12px rgb(23 32 51 / 0.08);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv02', 'cv03', 'cv04';
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Angka keuangan memakai tabular numerals agar kolom nominal rata. */
+  .angka {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background-color: var(--color-brand-100);
+    color: var(--color-navy-900);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  .kartu {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .tombol {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    padding: 0.5rem 0.875rem;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease;
+    border: 1px solid transparent;
+    cursor: pointer;
+  }
+
+  .tombol-utama {
+    background-color: var(--color-brand-500);
+    color: #ffffff;
+  }
+  .tombol-utama:hover {
+    background-color: var(--color-brand-600);
+  }
+  .tombol-utama:disabled {
+    background-color: var(--color-brand-200);
+    cursor: not-allowed;
+  }
+
+  .tombol-sekunder {
+    background-color: var(--color-surface);
+    border-color: var(--color-line);
+    color: var(--color-ink);
+  }
+  .tombol-sekunder:hover {
+    background-color: var(--color-canvas);
+  }
+
+  .tombol-navy {
+    background-color: var(--color-navy-900);
+    color: #ffffff;
+  }
+  .tombol-navy:hover {
+    background-color: var(--color-navy-700);
+  }
+
+  .tombol-bahaya {
+    background-color: var(--color-danger-soft);
+    color: var(--color-danger);
+    border-color: #f6c9c9;
+  }
+  .tombol-bahaya:hover {
+    background-color: #fbdede;
+  }
+
+  .tombol-halus {
+    background-color: transparent;
+    color: var(--color-muted);
+  }
+  .tombol-halus:hover {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  .label-form {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    margin-bottom: 0.375rem;
+  }
+
+  .input-form {
+    width: 100%;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-line);
+    background-color: var(--color-surface);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    color: var(--color-ink);
+  }
+  .input-form::placeholder {
+    color: #9aa4b2;
+  }
+  .input-form:focus {
+    border-color: var(--color-brand-400);
+    outline: 2px solid var(--color-brand-100);
+    outline-offset: 0;
+  }
+  .input-form[aria-invalid='true'] {
+    border-color: var(--color-danger);
+  }
+
+  .bantuan {
+    font-size: 0.75rem;
+    color: var(--color-muted);
+    margin-top: 0.25rem;
+  }
+
+  .galat-field {
+    font-size: 0.75rem;
+    color: var(--color-danger);
+    margin-top: 0.25rem;
+  }
+
+  .tabel {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  .tabel thead th {
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid var(--color-line);
+    white-space: nowrap;
+  }
+  .tabel tbody td {
+    padding: 0.75rem;
+    border-bottom: 1px solid #f1f3f7;
+    vertical-align: middle;
+  }
+  .tabel tbody tr:hover {
+    background-color: #fbfcfd;
+  }
+  .tabel tbody tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+/* Hormati preferensi pengguna yang mengurangi animasi. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Gaya cetak nota: sembunyikan navigasi, rapatkan margin. */
+@media print {
+  .tanpa-cetak {
+    display: none !important;
+  }
+  body {
+    background: #ffffff;
+  }
+  .area-cetak {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  @page {
+    margin: 6mm;
+  }
+}

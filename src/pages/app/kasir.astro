@@ -1,0 +1,51 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+import KasirApp from '../../components/KasirApp.svelte';
+import { jaga } from '../../lib/auth/guard.js';
+import { IZIN } from '../../lib/permissions.js';
+import { cariProdukKasir, daftarKategori } from '../../services/product.service.js';
+import { daftarPelanggan } from '../../services/customer.service.js';
+import { ambilToko } from '../../services/settings.service.js';
+import { ringkasanPenjualanHari } from '../../services/sale.service.js';
+import { formatRupiah } from '../../lib/money.js';
+
+const sesi = await jaga(Astro, [IZIN.KASIR_GUNAKAN]);
+if (sesi.redirect) return sesi.redirect;
+
+const [produk, kategori, pelanggan, toko, hariIni] = await Promise.all([
+  cariProdukKasir({ batas: 60 }),
+  daftarKategori(),
+  daftarPelanggan({}),
+  ambilToko(),
+  ringkasanPenjualanHari(),
+]);
+
+const pelangganAktif = pelanggan.filter((p) => p.aktif);
+const pajakPersen = Number(toko.pajakPersen ?? 0);
+---
+
+<AppLayout
+  judul="Kasir"
+  deskripsi="Cari produk, masukkan ke keranjang, lalu pilih metode pembayaran. Tekan F2 untuk mencari dan F4 untuk mengisi uang diterima."
+  remah={[{ label: 'Kasir' }]}
+  lebar="lebar"
+>
+  <div slot="aksi-header" class="hidden items-center gap-3 text-[11.5px] sm:flex">
+    <span class="text-muted">Hari ini</span>
+    <span class="angka font-bold text-ink">{hariIni.jumlahTransaksi} transaksi</span>
+    <span class="h-3 w-px bg-line"></span>
+    <span class="angka font-bold text-ink">{formatRupiah(hariIni.omzetSen)}</span>
+  </div>
+
+  <div class="pb-16 lg:pb-0">
+    <KasirApp
+      client:load
+      produkAwal={produk}
+      kategori={kategori}
+      pelanggan={pelangganAktif.map((p) => ({ id: p.id, nama: p.nama, utang: p.utang }))}
+      pajakAktif={toko.pajakAktif}
+      pajakPersen={pajakPersen}
+      pengguna={{ nama: sesi.pengguna.nama }}
+    />
+  </div>
+</AppLayout>

@@ -1,0 +1,16 @@
+---
+const { nada = 'netral', label = '' } = Astro.props;
+
+const gaya = {
+  netral: 'bg-canvas text-muted border-line',
+  sukses: 'bg-success-soft text-[#175e40] border-[#c7e6d7]',
+  peringatan: 'bg-warning-soft text-[#7a5209] border-[#f3e0b5]',
+  bahaya: 'bg-danger-soft text-[#8f2626] border-[#f6c9c9]',
+  brand: 'bg-brand-50 text-brand-700 border-brand-100',
+  navy: 'bg-navy-50 text-navy-700 border-navy-100',
+}[nada] ?? 'bg-canvas text-muted border-line';
+---
+
+<span class:list={['inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-semibold leading-tight', gaya]}>
+  {label || <slot />}
+</span>
