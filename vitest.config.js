@@ -9,7 +9,6 @@ export default defineConfig({
     // tidak saling menimpa data antar berkas uji.
     fileParallelism: false,
     pool: 'forks',
-    poolOptions: { forks: { singleFork: true } },
     testTimeout: 30_000,
     hookTimeout: 60_000,
   },
