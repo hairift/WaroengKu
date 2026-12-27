@@ -1,12 +1,12 @@
 {
   "name": "waroengku",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Open-source POS, inventory, debt tracking, and simple financial management for Indonesian small businesses.",
   "license": "MIT",
   "engines": {
-    "node": ">=20.11.0"
+    "node": ">=22.23.4"
   },
   "scripts": {
     "dev": "astro dev",
@@ -49,5 +49,10 @@
     "globals": "^16.1.0",
     "svelte-eslint-parser": "^1.13.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "css-what": "^8.1.0",
+    "css-select": "^7.0.0",
+    "domutils": "^4.1.2"
   }
 }
