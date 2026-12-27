@@ -37,13 +37,13 @@ const inisial = (pengguna?.nama ?? 'W')
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#172B4D" />
     <meta name="robots" content="noindex" />
-    <title>{judul} · WaroengKu</title>
+    <title>{judul} Â· WaroengKu</title>
     {deskripsi && <meta name="description" content={deskripsi} />}
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta property="og:image" content="/og-waroengku.png" />
-    <meta property="og:title" content={`${judul} · WaroengKu`} />
+    <meta property="og:title" content={`${judul} Â· WaroengKu`} />
     <meta property="og:type" content="website" />
   </head>
   <body class="min-h-screen">
@@ -62,12 +62,10 @@ const inisial = (pengguna?.nama ?? 'W')
         aria-label="Navigasi utama"
       >
         <div class="flex h-16 items-center gap-2.5 border-b border-line px-4">
-          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-line bg-cream">
-            <img src="/logo/waroengku-icon.svg" alt="Logo WaroengKu" width="26" height="26" class="h-[26px] w-[26px]" />
-          </span>
+          <img src="/logo/waroengku-emblem.png" alt="Logo WaroengKu" width="40" height="40" class="h-10 w-10 shrink-0" />
           <div class="min-w-0 leading-tight">
-            <span class="block text-[15px] font-extrabold tracking-tight text-navy-900">WaroengKu</span>
-            <span class="block truncate text-[11px] font-medium text-muted" title={toko.nama}>{toko.nama}</span>
+            <span class="block truncate text-[13px] font-bold text-navy-900" title={toko.nama}>{toko.nama}</span>
+            <span class="block text-[11px] font-medium text-muted">WaroengKu</span>
           </div>
         </div>
 
@@ -147,8 +145,8 @@ const inisial = (pengguna?.nama ?? 'W')
               <Icon name="lucide:menu" class="h-5 w-5" stroke-width={1.8} />
             </button>
 
-            <a href="/app" class="sm:hidden" aria-label="WaroengKu — beranda">
-              <img src="/logo/waroengku-icon.svg" alt="" width="26" height="26" class="h-[26px] w-[26px]" />
+            <a href="/app" class="sm:hidden" aria-label="WaroengKu â€” beranda">
+              <img src="/logo/waroengku-emblem.png" alt="" width="36" height="36" class="h-9 w-9" />
             </a>
 
             <div class="min-w-0 flex-1">

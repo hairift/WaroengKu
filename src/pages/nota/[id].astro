@@ -44,7 +44,7 @@ const uangDiterimaSen = penjualan ? keSen(penjualan.dibayar) + keSen(penjualan.k
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>{penjualan ? `Nota ${penjualan.nomorNota}` : 'Nota'} · WaroengKu</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
   </head>
   <body class="min-h-screen bg-canvas">
     <div class="tanpa-cetak mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-4 py-3">
@@ -76,7 +76,7 @@ const uangDiterimaSen = penjualan ? keSen(penjualan.dibayar) + keSen(penjualan.k
           class={`area-cetak mx-auto ${lebarNota} ${ukuranHuruf} bg-white p-3 text-[#172033] shadow-sm print:shadow-none`}
         >
           <div class="flex items-start gap-2 border-b border-dashed border-[#c9ced6] pb-2">
-            <img src="/logo/waroengku-icon.svg" alt="" class="h-8 w-8 shrink-0" />
+            <img src="/logo/waroengku-emblem.png" alt="" class="h-10 w-10 shrink-0" />
             <div class="min-w-0">
               <p class="text-[12.5px] font-extrabold leading-tight">{toko.nama}</p>
               {toko.alamat && <p class="leading-tight">{toko.alamat}</p>}

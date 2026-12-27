@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/logo/waroengku-lockup.png" alt="WaroengKu" width="420" />
+<img src="public/logo/waroengku-lockup.png" alt="WaroengKu" width="340" />
 
 **Aplikasi kasir, stok, utang-piutang, dan keuangan sederhana untuk warung Indonesia.**
 

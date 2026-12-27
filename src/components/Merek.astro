@@ -1,33 +1,32 @@
 ---
 /**
- * Merek WaroengKu: ikon warung + kata "WaroengKu" (Waroeng navy, Ku oranye)
- * beserta tagline. Dipakai di halaman masuk dan halaman publik.
+ * Merek WaroengKu: emblem pasar (kanopi, keranjang, nota centang, dan tulisan
+ * "WaroengKu") beserta tagline. Dipakai di halaman masuk dan halaman publik.
+ *
+ * Nama merek sudah menyatu di dalam emblem, jadi tidak ada teks nama terpisah
+ * yang dobel. Semua ukuran memakai berkas yang sama: /logo/waroengku-emblem.png.
  */
 const { ukuran = 'md', tagline = true } = Astro.props;
 
 const skala = {
-  sm: { ikon: 40, teks: 'text-[22px]', sub: 'text-[10px]' },
-  md: { ikon: 56, teks: 'text-[30px]', sub: 'text-[11.5px]' },
-  lg: { ikon: 72, teks: 'text-[38px]', sub: 'text-[13px]' },
+  sm: { ikon: 64, sub: 'text-[10.5px]' },
+  md: { ikon: 96, sub: 'text-[11.5px]' },
+  lg: { ikon: 124, sub: 'text-[13px]' },
 }[ukuran];
 ---
 
-<span class="inline-flex items-center gap-3">
+<span class="inline-flex flex-col gap-1.5">
   <img
-    src="/logo/waroengku-icon.svg"
-    alt=""
+    src="/logo/waroengku-emblem.png"
+    alt="WaroengKu"
     width={skala.ikon}
     height={skala.ikon}
     style={`height:${skala.ikon}px;width:${skala.ikon}px`}
+    class="shrink-0"
   />
-  <span class="leading-none">
-    <span class={`block font-extrabold tracking-[-0.025em] ${skala.teks}`}>
-      <span class="text-navy-900">Waroeng</span><span class="text-brand-500">Ku</span>
+  {tagline && (
+    <span class={`block font-semibold leading-none text-navy-700/70 ${skala.sub}`}>
+      Kelola Warung, Lebih Mudah!
     </span>
-    {tagline && (
-      <span class={`mt-1.5 block font-semibold text-navy-700/70 ${skala.sub}`}>
-        Kelola Warung, Lebih Mudah!
-      </span>
-    )}
-  </span>
+  )}
 </span>

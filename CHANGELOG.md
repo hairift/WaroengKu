@@ -19,12 +19,16 @@ penomoran versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
 ### Diubah
 
-- Logo WaroengKu dirancang ulang: kanopi bergerigi oranye dengan huruf W navy yang tebal,
-  terbaca jelas sampai ukuran 24 px. Turunannya (favicon, ikon 192/512, apple-touch-icon, gambar OG,
-  lockup) dirender ulang lewat `scripts/render-brand.mjs`.
+- Identitas merek kini memakai emblem pasar WaroengKu (`public/logo/waroengku-emblem.png`):
+  kanopi bergaris, keranjang, nota centang, dan tulisan WaroengKu dalam satu gambar bundar.
+  Logo kanopi + huruf W sebelumnya dihapus.
+- Seluruh turunan aset merek dirender ulang dari emblem itu lewat `scripts/render-brand.mjs`:
+  favicon (PNG), ikon PWA 192/512 (termasuk versi maskable), apple-touch-icon, gambar OG, dan
+  lockup transparan untuk README.
+- Komponen `Merek`, `AppLayout`, favicon halaman, nota, dan `site.webmanifest` diarahkan ke emblem
+  dan berkas turunannya yang baru. Teks nama yang dobel di samping emblem dihapus.
 - `scripts/render-brand.mjs` mencari Chromium yang benar-benar terpasang, bukan hanya versi yang
   diminta pustaka Playwright.
-- Gambar OG dipusatkan agar tidak berat di satu sisi.
 
 ## [0.1.0] - 2026-12-08
 
