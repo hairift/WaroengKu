@@ -2,7 +2,7 @@
 
 Data warung tidak bisa dibuat ulang. Nota yang hilang berarti omzet yang tidak terbukti;
 stok yang salah berarti keputusan pembelian yang salah. Karena itu cadangan bukan fitur
-tambahan — ia bagian dari cara aplikasi ini seharusnya dijalankan.
+tambahan; ia bagian dari cara aplikasi ini seharusnya dijalankan.
 
 ## Apa yang perlu dicadangkan
 
@@ -32,9 +32,9 @@ mysqldump \
 
 Penjelasan pilihan:
 
-- `--single-transaction` — konsisten untuk tabel InnoDB tanpa mengunci warung saat jam sibuk.
-- `--quick` — tidak menahan seluruh tabel di memori.
-- `--default-character-set=utf8mb4` — mencegah nama produk beraksen rusak.
+- `--single-transaction`: konsisten untuk tabel InnoDB tanpa mengunci warung saat jam sibuk.
+- `--quick`: tidak menahan seluruh tabel di memori.
+- `--default-character-set=utf8mb4`: mencegah nama produk beraksen rusak.
 
 ### Skrip harian
 
@@ -155,7 +155,7 @@ Bila dashboard menampilkan angka yang masuk akal dan nota lama bisa dibuka, pemu
 Dengan cadangan harian pukul 02.00:
 
 - **RPO** (data yang mungkin hilang): hingga 24 jam transaksi.
-- **RTO** (waktu kembali berjalan): sekitar 15–30 menit untuk basis data berukuran warung.
+- **RTO** (waktu kembali berjalan): sekitar 15-30 menit untuk basis data berukuran warung.
 
 Bila transaksi harian penting, tambahkan dump siang hari (misalnya pukul 14.00) atau aktifkan
 binary log MySQL untuk pemulihan per titik waktu.

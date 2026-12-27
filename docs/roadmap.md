@@ -100,15 +100,15 @@ berarti memelihara dua basis kode untuk manfaat yang kecil.
 ### Dukungan SQLite
 
 Skema memakai fitur khusus MySQL (enum, `DECIMAL`, `CONVERT_TZ` dengan zona waktu bernama,
-`SELECT ... FOR UPDATE`). Mengganti ke SQLite akan mengubah perilaku transaksi dan konkurensi —
+`SELECT ... FOR UPDATE`). Mengganti ke SQLite akan mengubah perilaku transaksi dan konkurensi;
 bertentangan dengan jaminan integritas data yang dijanjikan aplikasi ini.
 
 ## Cara mengusulkan fitur
 
 Buka issue dengan format:
 
-1. **Masalah** — situasi nyata di warung yang membuat fitur ini dibutuhkan.
-2. **Usulan** — perilaku yang diharapkan, dari sudut pandang pemilik warung.
-3. **Alternatif** — cara lain yang sudah dicoba (misalnya mencatat manual).
+1. **Masalah**: situasi nyata di warung yang membuat fitur ini dibutuhkan.
+2. **Usulan**: perilaku yang diharapkan, dari sudut pandang pemilik warung.
+3. **Alternatif**: cara lain yang sudah dicoba (misalnya mencatat manual).
 
 Fitur yang datang dari masalah nyata lebih diutamakan daripada yang datang dari daftar keinginan.

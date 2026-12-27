@@ -4,7 +4,7 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan
 penomoran versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
-## [Belum dirilis]
+## [0.2.0] - 2026-12-27
 
 ### Ditambahkan
 
@@ -15,7 +15,10 @@ penomoran versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
   tanpa membuka form produk lengkap (`POST /api/kasir/foto`, izin baru `produk.foto`).
 - `ubahFotoProduk` di `services/product.service.js`: hanya menyentuh kolom `foto_path`, mencatat
   aktivitas `produk.foto`, dan membersihkan foto lama.
-- Uji unit `tests/unit/fotoTemplat.test.js` untuk tebakan templat dan keberadaan berkasnya.
+- Uji unit `tests/unit/fotoTemplat.test.js` untuk tebakan templat dan keberadaan berkasnya
+  (total uji unit kini 65).
+- Panduan pengguna menjelaskan tombol ganti foto di kartu kasir; tabel fitur di README menyebut
+  foto templat dan ganti foto cepat.
 
 ### Diubah
 
@@ -29,6 +32,25 @@ penomoran versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
   dan berkas turunannya yang baru. Teks nama yang dobel di samping emblem dihapus.
 - `scripts/render-brand.mjs` mencari Chromium yang benar-benar terpasang, bukan hanya versi yang
   diminta pustaka Playwright.
+- Tanda pisah panjang (em dash) di README, dokumentasi, dan teks antarmuka diganti dengan titik
+  dua, titik koma, atau koma sesuai konteks; rentang tanggal dan angka memakai tanda hubung biasa.
+- Tangkapan layar dokumentasi diregenerasi dari aplikasi yang berjalan: emblem baru dan kartu
+  kasir berfoto templat kini terlihat di seluruh gambar.
+- `.gitignore` mengecualikan folder alat bantu lokal `.perch/`.
+
+### Diperbaiki
+
+- Konfigurasi Vitest tidak lagi memakai `poolOptions` yang dihapus sejak Vitest 4, sehingga
+  peringatan deprecation hilang. Perilaku uji berurutan tetap sama lewat `fileParallelism: false`.
+- Persyaratan Node di `engines`, README, dan dokumentasi disesuaikan dengan kebutuhan Astro 7
+  (>=22.23.4); sebelumnya tertulis >=20.11.0 yang sudah tidak akurat dan membuat build gagal
+  pada Node 22 lawas.
+
+### Keamanan
+
+- Kerentanan css-what dan domutils pada rantai svgo (optimasi SVG saat build) ditutup dengan
+  `overrides` ke versi patch: css-what 8.1, css-select 7.0, domutils 4.1. `npm audit --omit=dev`
+  kembali melaporkan 0 kerentanan; build produksi diverifikasi dengan versi tersebut.
 
 ## [0.1.0] - 2026-12-08
 
@@ -78,4 +100,5 @@ sudah dapat dipakai dari awal sampai akhir.
 - Cetak langsung ke printer thermal, notifikasi stok menipis, dan mode luring masih
   berupa rencana di [docs/roadmap.md](docs/roadmap.md).
 
+[0.2.0]: https://github.com/hairift/WaroengKu/releases/tag/v0.2.0
 [0.1.0]: https://github.com/hairift/WaroengKu/releases/tag/v0.1.0

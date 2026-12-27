@@ -46,7 +46,7 @@ jangan `var`. Fungsi yang kompleks atau dipakai lintas modul diberi JSDoc singka
 **Basis data.**
 
 - Setiap perubahan skema lewat `npm run db:generate`; berkas SQL di `drizzle/` ikut di-commit.
-- Jangan mengubah migrasi yang sudah ada — buat migrasi baru.
+- Jangan mengubah migrasi yang sudah ada; buat migrasi baru.
 - Penulisan yang menyentuh lebih dari satu tabel harus berada dalam `db.transaction()`.
 
 **Antarmuka.**
@@ -59,7 +59,7 @@ jangan `var`. Fungsi yang kompleks atau dipakai lintas modul diberi JSDoc singka
 
 **Halaman Astro.** Gunakan ekspresi gaya JSX (`{kondisi && (<Komponen />)}`), bukan `{#if}`.
 Di dalam berkas `.svelte`, gunakan sintaks Svelte biasa. Untuk kelas dinamis di Svelte,
-pakai `class={[...]}` — jangan `class:list` (tidak dikompilasi benar pada versi Svelte yang dipakai).
+pakai `class={[...]}`, jangan `class:list` (tidak dikompilasi benar pada versi Svelte yang dipakai).
 
 ## Sebelum mengirim pull request
 
@@ -99,7 +99,7 @@ Sertakan:
 1. Langkah yang dilakukan sampai masalah muncul.
 2. Yang diharapkan dan yang terjadi.
 3. Versi Node, MySQL, dan sistem operasi.
-4. Potongan log atau tangkapan layar bila ada — **jangan** sertakan kata sandi atau data pelanggan asli.
+4. Potongan log atau tangkapan layar bila ada; **jangan** sertakan kata sandi atau data pelanggan asli.
 
 Masalah keamanan jangan dilaporkan lewat issue publik; ikuti [SECURITY.md](SECURITY.md).
 

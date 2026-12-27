@@ -16,11 +16,11 @@ yang tidak dijelaskan.
 
 Menu di sebelah kiri dibagi lima kelompok:
 
-- **Operasional** — Dashboard, Kasir, Riwayat Penjualan.
-- **Produk & Stok** — daftar barang dan pergerakan stok.
-- **Pembelian** — belanja ke supplier, daftar supplier, utang supplier.
-- **Pelanggan** — daftar pelanggan dan bon (utang pelanggan).
-- **Keuangan** — kas, pengeluaran, laporan.
+- **Operasional**: Dashboard, Kasir, Riwayat Penjualan.
+- **Produk & Stok**: daftar barang dan pergerakan stok.
+- **Pembelian**: belanja ke supplier, daftar supplier, utang supplier.
+- **Pelanggan**: daftar pelanggan dan bon (utang pelanggan).
+- **Keuangan**: kas, pengeluaran, laporan.
 
 ## Menjual barang (kasir)
 
@@ -30,10 +30,10 @@ Menu di sebelah kiri dibagi lima kelompok:
 4. Ingin menjual per dus? Setelah barang masuk keranjang, ubah pilihan satuan di baris keranjang.
 5. Ada diskon? Isi kolom **Diskon** dalam rupiah.
 6. Pilih metode pembayaran:
-   - **Tunai** — isi uang yang diterima; kembalian dihitung otomatis. Tombol **Uang pas** mengisi
+   - **Tunai**: isi uang yang diterima; kembalian dihitung otomatis. Tombol **Uang pas** mengisi
      sesuai total.
-   - **Transfer** / **QRIS** — uang dianggap sudah diterima.
-   - **Tempo** — pelanggan berutang. Pilih nama pelanggan, isi uang muka bila ada.
+   - **Transfer** / **QRIS**: uang dianggap sudah diterima.
+   - **Tempo**: pelanggan berutang. Pilih nama pelanggan, isi uang muka bila ada.
 7. Klik **Bayar**. Nota langsung terbuka.
 
 **Mencetak nota.** Klik **Cetak / Simpan PDF**. Untuk printer thermal, pilih ukuran kertas
@@ -42,11 +42,17 @@ yang sesuai di **Pengaturan → Ukuran kertas nota**.
 **Pelanggan belum membawa uang?** Klik **Tahan** untuk menyimpan keranjang, lalu **Lanjutkan**
 saat pelanggan kembali.
 
+**Foto barang belum ada atau kurang tepat?** Kartu barang menampilkan foto unggahan bila ada,
+atau gambar templat bawaan bila belum ada, jadi tampilan kasir tidak pernah kosong. Untuk
+mengganti foto, klik tombol kamera kecil di pojok kanan atas kartu barang, lalu pilih foto
+(JPG, PNG, atau WebP, maksimal 2 MB). Hanya foto barang yang berubah; harga dan stok tidak
+tersentuh. Foto juga bisa diganti lewat formulir produk seperti biasa.
+
 ## Menambah barang baru
 
 1. Menu **Produk** → **Tambah produk**.
 2. Isi nama, harga beli (harga kulakan), dan harga jual.
-3. Pilih **Satuan dasar** — ini satuan terkecil yang Anda jual, misalnya pcs, kg, atau botol.
+3. Pilih **Satuan dasar**: ini satuan terkecil yang Anda jual, misalnya pcs, kg, atau botol.
    Satuan ini wajib diisi karena dipakai untuk menghitung stok dan mencetak nota.
 4. Isi stok awal bila barang sudah ada di rak.
 5. Simpan.
@@ -58,7 +64,7 @@ dengan faktor konversi (misalnya 1 dus = 40 pcs) dan harganya.
 
 1. Menu **Pembelian** → **Pembelian baru**.
 2. Pilih supplier.
-3. Pilih barang, jumlah, dan harga beli. Harga jual tidak berubah otomatis — periksa kembali
+3. Pilih barang, jumlah, dan harga beli. Harga jual tidak berubah otomatis; periksa kembali
    bila harga kulakan naik banyak.
 4. Pilih **Tunai** bila langsung dibayar, atau **Kredit** bila dibayar nanti (isi uang muka
    bila ada).
@@ -102,16 +108,16 @@ Bila Anda ingin tahu apakah uang di kas sesuai catatan:
 
 1. Pagi: **Kas & Pengeluaran** → **Buka sesi kas**, isi modal awal.
 2. Sore: hitung uang fisik, lalu **Tutup sesi kas** dan isi hasil hitungan.
-3. Aplikasi menampilkan selisih. Selisih bukan vonis — bisa jadi ada uang kembalian yang salah,
+3. Aplikasi menampilkan selisih. Selisih bukan vonis; bisa jadi ada uang kembalian yang salah,
    atau ada penjualan yang belum dicatat.
 
 ## Membaca laporan
 
 Menu **Laporan** punya sembilan tab. Yang paling sering dipakai:
 
-- **Penjualan** — berapa transaksi dan berapa omzet pada periode tertentu.
-- **Produk** — barang apa yang paling laku.
-- **Laba rugi** — apakah warung untung bulan ini.
+- **Penjualan**: berapa transaksi dan berapa omzet pada periode tertentu.
+- **Produk**: barang apa yang paling laku.
+- **Laba rugi**: apakah warung untung bulan ini.
 
 Istilah di laporan laba rugi:
 
@@ -129,9 +135,9 @@ Semua tab bisa diunduh sebagai CSV untuk dibuka di Excel.
 
 Menu **Pengguna** (hanya pemilik). Tiga peran:
 
-- **Pemilik** — akses penuh, termasuk mengubah pengaturan dan pengguna.
-- **Admin** — mengurus operasional harian, tidak bisa mengubah pengguna dan pengaturan.
-- **Kasir** — hanya menjalankan kasir dan melihat data yang diperlukan.
+- **Pemilik**: akses penuh, termasuk mengubah pengaturan dan pengguna.
+- **Admin**: mengurus operasional harian, tidak bisa mengubah pengguna dan pengaturan.
+- **Kasir**: hanya menjalankan kasir dan melihat data yang diperlukan.
 
 **Bila kasir berhenti:** jangan hapus akunnya. Nonaktifkan saja, agar riwayat transaksinya tetap
 tercatat dengan nama yang benar.
@@ -159,7 +165,7 @@ Bisa. Setiap pengguna punya akun sendiri, dan stok dikunci saat transaksi sehing
 bisa menjual barang terakhir bersamaan.
 
 **Data saya aman?**
-Data tersimpan di server yang Anda (atau admin Anda) kelola. Pastikan cadangan harian berjalan —
+Data tersimpan di server yang Anda (atau admin Anda) kelola. Pastikan cadangan harian berjalan;
 lihat [backup-restore.md](backup-restore.md).
 
 **Lupa kata sandi.**

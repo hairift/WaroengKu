@@ -13,7 +13,7 @@ dan langkah konkret untuk beberapa pilihan.
 
 | Kebutuhan | Keterangan |
 | --- | --- |
-| Node.js 22+ | Menjalankan `dist/server/entry.mjs` |
+| Node.js 22.23.4+ | Menjalankan `dist/server/entry.mjs` |
 | MySQL 8 | Tidak bisa diganti SQLite; skema memakai fitur khusus MySQL |
 | Penyimpanan persisten | `UPLOAD_DIR` untuk foto produk dan `storage/uploads` |
 | Port HTTP | Adapter standalone mendengarkan `PORT` (bawaan 4321) |
@@ -32,8 +32,8 @@ dan berbagi `UPLOAD_DIR`.
 | **VPS kecil** (Hetzner, DigitalOcean, Contabo, IDCloudHost) | Produksi jangka panjang | Paling murah per sumber daya, tetapi Anda mengurus OS, MySQL, dan cadangan sendiri |
 | **Railway / Render / Koyeb** | Uji coba dan warung tunggal | Bisa jalan gratis/berbayar murah; basis data terkelola berbayar atau pakai MySQL eksternal |
 | **Aiven / TiDB Cloud (free tier)** | MySQL terkelola gratis | Kuota kecil, cocok untuk satu warung; tetap perlu host untuk aplikasi |
-| **Shared hosting cPanel** | — | **Tidak cocok**: umumnya hanya PHP, tidak bisa menjalankan Node |
-| **Vercel / Netlify** | — | **Tidak cocok**: serverless, tidak ada proses Node berjalan lama dan tidak ada disk persisten |
+| **Shared hosting cPanel** | Tidak ada | **Tidak cocok**: umumnya hanya PHP, tidak bisa menjalankan Node |
+| **Vercel / Netlify** | Tidak ada | **Tidak cocok**: serverless, tidak ada proses Node berjalan lama dan tidak ada disk persisten |
 
 Harga dan kuota free tier berubah sering. Periksa kembali halaman penyedia sebelum memutuskan.
 
@@ -41,7 +41,7 @@ Harga dan kuota free tier berubah sering. Periksa kembali halaman penyedia sebel
 
 - **Satu warung, ingin gratis:** aplikasi di Render/Koyeb free tier + MySQL di Aiven free tier.
   Konsekuensinya: instance gratis biasanya tidur saat tidak dipakai (permintaan pertama lambat)
-  dan penyimpanan berkas lokal hilang setiap redeploy — foto produk harus ditaruh di object storage.
+  dan penyimpanan berkas lokal hilang setiap redeploy; foto produk harus ditaruh di object storage.
 - **Satu atau beberapa warung, ingin stabil:** VPS 1 vCPU / 2 GB RAM. MySQL, Node, dan Nginx
   berjalan di mesin yang sama. Biaya bulanan paling dapat diprediksi dan cadangan mudah diatur.
 - **Banyak warung (multi-tenant):** satu instance per warung lebih aman daripada satu basis data
@@ -208,7 +208,7 @@ transaksi percobaan atau biarkan sebagai catatan pertama.
 
 ## Yang perlu disiapkan sebelum publik
 
-Checklist ini bukan formalitas — melewatkannya adalah cara paling umum aplikasi kasir
+Checklist ini bukan formalitas; melewatkannya adalah cara paling umum aplikasi kasir
 dibobol atau kehilangan data.
 
 - [ ] `SESSION_SECRET` acak 64 karakter, unik per instalasi.

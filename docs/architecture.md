@@ -74,12 +74,12 @@ mutasi stok, dan tidak ada mutasi stok tanpa penjualan.
 
 ### 3. Basis data (`src/db`)
 
-- `schema.js` — definisi tabel Drizzle, satu sumber kebenaran struktur data.
-- `client.js` — connection pool MySQL. Setiap koneksi dipaksa `SET time_zone = '+00:00'`
+- `schema.js`: definisi tabel Drizzle, satu sumber kebenaran struktur data.
+- `client.js`: connection pool MySQL. Setiap koneksi dipaksa `SET time_zone = '+00:00'`
   agar waktu yang dikirim JavaScript (UTC) tidak bergeser terhadap zona waktu server.
-- `migrate.js` — penerap migrasi buatan `drizzle-kit generate`.
-- `seed.js` — data demo. **Tidak** dijalankan otomatis di produksi.
-- `reset.js` — mengosongkan tabel dengan urutan yang menghormati foreign key.
+- `migrate.js`: penerap migrasi buatan `drizzle-kit generate`.
+- `seed.js`: data demo. **Tidak** dijalankan otomatis di produksi.
+- `reset.js`: mengosongkan tabel dengan urutan yang menghormati foreign key.
 
 ## Keputusan desain dan alasannya
 
@@ -89,7 +89,7 @@ Semua nominal dikonversi ke sen (1 rupiah = 100 sen) di `src/lib/money.js` dan d
 `BIGINT`. Kuantitas memakai pola sama dengan satuan mili (1 pcs = 1000) agar 0,5 kg tetap presisi.
 
 **Total dihitung ulang di server.**
-Kasir mengirim `productId`, `productUnitId`, dan `qty` — bukan harga. Server membaca harga dari
+Kasir mengirim `productId`, `productUnitId`, dan `qty`, bukan harga. Server membaca harga dari
 basis data, menghitung subtotal, diskon, pajak, dan total. Manipulasi dari browser tidak dapat
 mengubah nilai yang tersimpan.
 
@@ -130,7 +130,7 @@ Kasir menekan "Bayar"
   ├─ middleware: sesi valid? punya izin KASIR_GUNAKAN?
   ├─ service buatPenjualan:
   │    1. validasi skema (Zod)
-  │    2. cek idempotencyKey — sudah pernah diproses? kembalikan hasil lama
+  │    2. cek idempotencyKey: sudah pernah diproses? kembalikan hasil lama
   │    3. mulai transaksi
   │    4. kunci baris produk (SELECT ... FOR UPDATE)
   │    5. hitung harga, diskon, pajak, total dari data server
@@ -153,7 +153,7 @@ kredit), transaksi di-rollback dan pengguna menerima pesan yang menjelaskan peny
 - **Astro** untuk halaman: HTML dirender di server, JavaScript minimal.
 - **Svelte 5** untuk bagian yang benar-benar interaktif: katalog kasir, keranjang, formulir
   pembelian, dan grafik. Komponen Svelte dipasang dengan direktif `client:load` atau
-  `client:visible` — tanpa direktif, komponen tidak akan hidup di browser.
+  `client:visible`; tanpa direktif, komponen tidak akan hidup di browser.
 - **Tailwind CSS 4** dengan token di `src/styles/global.css`. Warna, radius, dan bayangan
   diambil dari token, bukan nilai lepas.
 

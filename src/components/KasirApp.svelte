@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
 
   /**
-   * KasirApp — antarmuka kasir interaktif.
+   * KasirApp: antarmuka kasir interaktif.
    *
    * Semua nominal yang tampil di sini hanya untuk kenyamanan kasir. Server
    * menghitung ulang harga, diskon, pajak, dan stok sebelum menyimpan transaksi,

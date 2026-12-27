@@ -31,7 +31,7 @@ export function bacaKonfigurasi() {
     // koneksi tidak memakai TLS, driver harus meminta kunci publik server
     // lebih dulu, dan mysql2 menolak melakukannya secara bawaan karena kunci
     // itu bisa dipalsukan pihak di tengah jalur jaringan. Tanpa izin ini
-    // koneksi gagal dengan PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED — termasuk pada
+    // koneksi gagal dengan PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED, termasuk pada
     // MySQL 8 yang baru dipasang dengan pengguna berkatasandi.
     //
     // Izin ini hanya dibuka ketika TLS tidak dipakai. Jika DB_SSL=true,

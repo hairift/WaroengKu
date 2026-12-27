@@ -24,7 +24,7 @@ const labelPreset = {
 const judulPeriode =
   preset === 'hari_ini'
     ? `Hari ini, ${formatTanggal(new Date(`${data.hariIni}T00:00:00+07:00`))}`
-    : `${labelPreset[data.preset]} (${formatTanggal(new Date(`${data.periode.dari}T00:00:00+07:00`))} – ${formatTanggal(new Date(`${data.periode.sampai}T00:00:00+07:00`))})`;
+    : `${labelPreset[data.preset]} (${formatTanggal(new Date(`${data.periode.dari}T00:00:00+07:00`))} - ${formatTanggal(new Date(`${data.periode.sampai}T00:00:00+07:00`))})`;
 
 const naik = data.selisihOmzetSen >= 0;
 const persen = data.persenPerubahan;

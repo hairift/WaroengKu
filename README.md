@@ -4,7 +4,7 @@
 
 **Aplikasi kasir, stok, utang-piutang, dan keuangan sederhana untuk warung Indonesia.**
 
-Dibuat untuk dipakai orang yang tidak pernah belajar akuntansi — bukan untuk akuntan.
+Dibuat untuk dipakai orang yang tidak pernah belajar akuntansi, bukan untuk akuntan.
 
 [Fitur](#fitur) · [Pasang](#pasang-cepat) · [Tangkapan layar](#tangkapan-layar) · [Dokumentasi](docs/) · [Kontribusi](CONTRIBUTING.md)
 
@@ -31,13 +31,13 @@ WaroengKu menyatukan semuanya dalam satu aplikasi web yang:
 
 | Modul | Isi |
 | --- | --- |
-| **Kasir** | Cari produk / pindai barcode, keranjang, tahan & lanjutkan transaksi, diskon, pajak, bayar tunai/transfer/QRIS/tempo, hitung kembalian, cetak nota 58 mm / 80 mm / A4 |
+| **Kasir** | Cari produk / pindai barcode, kartu produk berfoto (templat bawaan atau foto sendiri) dengan tombol ganti foto, keranjang, tahan & lanjutkan transaksi, diskon, pajak, bayar tunai/transfer/QRIS/tempo, hitung kembalian, cetak nota 58 mm / 80 mm / A4 |
 | **Produk** | Kategori, satuan dasar + satuan tambahan (dus, pack), harga beli & jual, riwayat harga, foto produk, impor & ekspor CSV |
 | **Stok** | Buku mutasi (masuk, keluar, penyesuaian, retur), stok opname massal, valuasi stok, peringatan stok menipis, pemeriksa konsistensi |
 | **Pembelian** | Pembelian tunai/kredit, harga beli rata-rata bergerak, penerimaan stok otomatis, pembayaran utang ke supplier |
 | **Pelanggan & bon** | Limit kredit, riwayat transaksi, umur piutang (aging), penerimaan pembayaran sebagian |
 | **Keuangan** | Akun kas (tunai/bank/QRIS), pengeluaran berkategori, kas masuk, prive, transfer antar akun, sesi kas kasir, laba rugi sederhana |
-| **Laporan** | Penjualan, produk terlaris, laba rugi, arus kas, piutang, utang, pembelian, stok, kinerja kasir — semuanya bisa diekspor CSV |
+| **Laporan** | Penjualan, produk terlaris, laba rugi, arus kas, piutang, utang, pembelian, stok, kinerja kasir; semuanya bisa diekspor CSV |
 | **Pengguna** | Peran pemilik / admin / kasir dengan pemeriksaan izin di sisi server |
 | **Sistem** | Log aktivitas, pengaturan warung, nota, PWA (bisa dipasang di HP), mode gelap mengikuti sistem |
 
@@ -92,11 +92,11 @@ bukan mockup.
 | Grafik | [Apache ECharts](https://echarts.apache.org) | Grafik penjualan yang ringan dan tajam |
 | Uji | Vitest + Playwright | Unit, integrasi (MySQL sungguhan), dan end-to-end |
 
-Tidak ada TypeScript di proyek ini — seluruh kode memakai JavaScript ES Module.
+Tidak ada TypeScript di proyek ini; seluruh kode memakai JavaScript ES Module.
 
 ## Pasang cepat
 
-Prasyarat: **Node.js 22+**, **MySQL 8+**, dan npm.
+Prasyarat: **Node.js 22.23.4+** (atau 24+), **MySQL 8+**, dan npm.
 
 ```bash
 # 1. Ambil kode
@@ -189,4 +189,4 @@ lapisan `services/`, tempat validasi, transaksi, dan pencatatan audit terjadi.
 
 ## Lisensi
 
-[MIT](LICENSE) — bebas dipakai, diubah, dan dijual kembali, dengan tetap menyertakan hak cipta.
+[MIT](LICENSE): bebas dipakai, diubah, dan dijual kembali, dengan tetap menyertakan hak cipta.

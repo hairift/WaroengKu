@@ -253,7 +253,7 @@ const produkForm = produk.find((p) => p.id === produkTerpilih) ?? null;
                   <option value="">Pilih produk</option>
                   {produk.map((p) => (
                     <option value={p.id} selected={produkTerpilih === p.id}>
-                      {p.nama} — {formatQty(p.stok)} {p.satuan ?? ''}
+                      {p.nama}, {formatQty(p.stok)} {p.satuan ?? ''}
                     </option>
                   ))}
                 </select>

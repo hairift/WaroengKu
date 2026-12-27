@@ -1,7 +1,7 @@
 # Keamanan
 
 Aplikasi ini menyimpan data keuangan usaha kecil. Dokumen ini menjelaskan ancaman yang
-diperhitungkan, pengendalian yang dipakai, dan batasan yang masih ada — tanpa dibesar-besarkan.
+diperhitungkan, pengendalian yang dipakai, dan batasan yang masih ada, tanpa dibesar-besarkan.
 
 ## Model ancaman singkat
 
@@ -21,11 +21,11 @@ di basis data tanpa jejak.
 | Aspek | Implementasi |
 | --- | --- |
 | Hash kata sandi | scrypt, `N=16384, r=8, p=1`, kunci 64 byte, garam acak 16 byte per pengguna (`src/lib/auth/password.js`) |
-| Format hash | `scrypt$N$r$p$salt$hash` — parameter tersimpan agar bisa ditingkatkan tanpa memutus hash lama |
+| Format hash | `scrypt$N$r$p$salt$hash`; parameter tersimpan agar bisa ditingkatkan tanpa memutus hash lama |
 | Perbandingan | `timingSafeEqual`, sehingga waktu respons tidak membocorkan informasi |
 | Normalisasi | `NFKC` sebelum hashing agar karakter unicode yang tampak sama tetap cocok |
 | Batas percobaan | 5 percobaan per (IP + email) dalam 15 menit; melebihi itu dikunci sementara |
-| Pesan gagal | Selalu "Email atau kata sandi salah" — tidak membedakan email tidak ada vs sandi salah |
+| Pesan gagal | Selalu "Email atau kata sandi salah"; tidak membedakan email tidak ada vs sandi salah |
 
 **Batasan:** pembatas login disimpan di memori proses. Bila aplikasi dijalankan di beberapa
 instance, batasnya tidak berlaku global. Untuk satu warung dengan satu instance, ini memadai;
@@ -62,7 +62,7 @@ ditinjau ulang.
 - Kegagalan validasi menjadi `ValidationError` (HTTP 422) dengan pesan per kolom, bukan
   kesalahan server 500.
 - Tipe data, panjang, rentang angka, dan format tanggal diperiksa; nilai di luar batas ditolak.
-- Total transaksi **tidak pernah** diterima dari browser — server menghitung ulang dari harga di
+- Total transaksi **tidak pernah** diterima dari browser; server menghitung ulang dari harga di
   basis data.
 
 ## Injeksi SQL
@@ -95,7 +95,7 @@ Dipasang oleh `src/middleware.js` pada semua respons:
 | `Content-Security-Policy` | lihat di atas | Hanya di produksi (server dev butuh inline script) |
 
 **Batasan:** CSP masih memuat `script-src 'unsafe-inline'` karena Astro menyisipkan skrip
-hidrasi secara inline. Menghapusnya memerlukan nonce per permintaan — belum dikerjakan.
+hidrasi secara inline. Menghapusnya memerlukan nonce per permintaan; belum dikerjakan.
 
 ## Unggahan berkas
 
@@ -145,9 +145,13 @@ hidrasi secara inline. Menghapusnya memerlukan nonce per permintaan — belum di
 ### Catatan tentang `npm audit`
 
 `npm audit --omit=dev` (dependensi yang benar-benar dikirim ke produksi) melaporkan
-**0 kerentanan**. Sisa 4 peringatan tingkat *moderate* berasal dari rantai
-`drizzle-kit` → `@esbuild-kit/esm-loader` → `esbuild`, yang hanya dipakai saat
-menjalankan `npm run db:generate`/`db:migrate` di komputer pengembang. Versi
+**0 kerentanan**. Advisory css-what dan domutils pada rantai svgo (optimasi SVG saat
+build, lewat Astro dan astro-icon) ditutup dengan `overrides` di `package.json`:
+css-what 8.1, css-select 7.0, dan domutils 4.1. svgo hanya memakai API selector yang
+stabil (`is`, `selectAll`, `selectOne`, `parse`, `isTraversal`), dan build produksi
+diverifikasi dengan versi-versi tersebut. Sisa 4 peringatan tingkat *moderate* berasal
+dari rantai `drizzle-kit` → `@esbuild-kit/esm-loader` → `esbuild`, yang hanya dipakai
+saat menjalankan `npm run db:generate`/`db:migrate` di komputer pengembang. Versi
 `drizzle-kit` terbaru (0.31.11) masih membawa paket tersebut, jadi belum ada
 perbaikan yang bisa diterapkan tanpa menurunkan versi.
 

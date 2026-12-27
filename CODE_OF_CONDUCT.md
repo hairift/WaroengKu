@@ -46,9 +46,9 @@ Semua laporan akan ditinjau dan ditindaklanjuti secara wajar, serta kerahasiaan 
 
 Pemelihara dapat mengambil tindakan berikut sesuai tingkat pelanggaran:
 
-1. **Peringatan tertulis** — penjelasan pelanggaran dan harapan perbaikan.
-2. **Pembatasan sementara** — larangan berinteraksi dalam ruang proyek untuk waktu tertentu.
-3. **Larangan permanen** — untuk pelanggaran berat atau berulang.
+1. **Peringatan tertulis**: penjelasan pelanggaran dan harapan perbaikan.
+2. **Pembatasan sementara**: larangan berinteraksi dalam ruang proyek untuk waktu tertentu.
+3. **Larangan permanen**: untuk pelanggaran berat atau berulang.
 
 ## Atribusi
 

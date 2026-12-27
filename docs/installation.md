@@ -7,7 +7,7 @@ Panduan ini mengantar dari komputer kosong sampai WaroengKu berjalan di
 
 | Perangkat | Versi minimal | Cara memeriksa |
 | --- | --- | --- |
-| Node.js | 22 | `node -v` |
+| Node.js | 22.23.4 | `node -v` |
 | npm | 10 | `npm -v` |
 | MySQL | 8.0 | `mysql --version` |
 
@@ -29,7 +29,7 @@ npm install
 
 ## 3. Siapkan basis data
 
-### Opsi A — MySQL yang sudah terpasang
+### Opsi A: MySQL yang sudah terpasang
 
 ```sql
 CREATE DATABASE waroengku_dev
@@ -41,7 +41,7 @@ GRANT ALL PRIVILEGES ON waroengku_dev.* TO 'waroengku'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
-### Opsi B — Docker (paling cepat)
+### Opsi B: Docker (paling cepat)
 
 ```bash
 docker run --name waroengku-mysql \
@@ -189,7 +189,7 @@ sebelum memotret (lihat `scripts/screenshot.mjs`).
 
 **Uji integrasi menghapus data pengembangan**
 Uji integrasi memakai `waroengku_test`. Bila `DB_NAME` di `.env` tertimpa menjadi `waroengku_dev`
-saat menjalankan uji, periksa `tests/setup.js` — di sanalah nama basis data uji dipaksa.
+saat menjalankan uji, periksa `tests/setup.js`; di sanalah nama basis data uji dipaksa.
 
 ## Menghapus instalasi
 

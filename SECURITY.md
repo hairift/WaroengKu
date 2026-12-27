@@ -45,7 +45,7 @@ Di luar cakupan:
 - Lingkungan pengembangan lokal yang sudah dimodifikasi (misalnya `SESSION_SECRET` lemah
   atau kata sandi basis data `root`).
 - Serangan yang memerlukan akses fisik ke perangkat pemilik warung.
-- Layanan pihak ketiga (MySQL, hosting) — laporkan langsung ke penyedianya.
+- Layanan pihak ketiga (MySQL, hosting): laporkan langsung ke penyedianya.
 - Hasil pemindaian otomatis tanpa dampak yang bisa dijelaskan.
 
 ## Praktik keamanan yang sudah diterapkan

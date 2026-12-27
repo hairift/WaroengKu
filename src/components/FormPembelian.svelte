@@ -1,6 +1,6 @@
 <script>
   /**
-   * FormPembelian — form pencatatan pembelian barang dari supplier.
+   * FormPembelian: form pencatatan pembelian barang dari supplier.
    *
    * Perhitungan di sini hanya bantuan tampilan. Server menghitung ulang total,
    * harga rata-rata, dan stok sebelum menyimpan.

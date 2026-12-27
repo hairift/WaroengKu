@@ -1,6 +1,6 @@
 # Fitur dan aturan bisnis
 
-Dokumen ini menjelaskan apa yang dilakukan setiap modul dan — yang lebih penting —
+Dokumen ini menjelaskan apa yang dilakukan setiap modul dan, yang lebih penting,
 aturan yang dijaganya. Bila perilaku aplikasi berbeda dari yang tertulis di sini,
 itu bug.
 
@@ -48,7 +48,7 @@ mengeluarkan kas sebesar yang pernah diterima. Pembatalan tidak dapat diulang.
 - **Foto templat.** Produk yang belum punya foto sendiri memakai gambar templat bergaya foto
   produk (set orisinal WaroengKu di `public/gambar/templat/`, dibuat oleh
   `scripts/render-foto-templat.mjs`). Templat dipilih dari nama produk, lalu kategori, lalu
-  templat umum — jadi kartu di kasir tidak pernah kosong. Foto asli barang tetap diutamakan:
+  templat umum, jadi kartu di kasir tidak pernah kosong. Foto asli barang tetap diutamakan:
   unggahan dari form Produk atau dari tombol ganti foto di kartu kasir menggantikan templat.
 - **Satu pintu ubah foto.** Tombol ganti foto di kartu kasir memanggil `POST /api/kasir/foto`,
   yang lewat `ubahFotoProduk` hanya menyentuh kolom `foto_path` dan mencatat aktivitas
@@ -72,7 +72,7 @@ mengeluarkan kas sebesar yang pernah diterima. Pembatalan tidak dapat diulang.
 - **Stok opname.** Isi jumlah hasil hitung fisik untuk banyak produk sekaligus; yang tidak diisi
   atau tidak berubah dilewati, sehingga tidak menimbulkan mutasi palsu.
 - **Stok minus.** Secara bawaan ditolak. Bila pemilik mengizinkan lewat pengaturan, penjualan
-  tetap bisa dilakukan dan stok menjadi negatif — berguna untuk barang yang sudah diambil
+  tetap bisa dilakukan dan stok menjadi negatif; berguna untuk barang yang sudah diambil
   pelanggan tetapi belum dicatat pembeliannya.
 - **Valuasi.** Nilai stok = jumlah stok × harga beli terakhir, dikelompokkan per kategori.
 - **Pemeriksa konsistensi.** Membandingkan `products.stok` dengan jumlah mutasi. Selisih berarti
@@ -122,15 +122,15 @@ biaya usaha, hanya perpindahan uang.
 Sembilan tab, semuanya dapat difilter per periode (hari ini, 7 hari, 30 hari, bulan ini,
 bulan lalu, tahun ini, atau rentang khusus):
 
-1. **Penjualan** — daftar nota beserta status pembayaran.
-2. **Produk** — produk terlaris berdasarkan qty dan omzet.
-3. **Laba rugi** — omzet, retur, harga pokok, laba kotor, pengeluaran per kategori, laba bersih.
-4. **Kas** — mutasi per akun dan saldo akhir.
-5. **Piutang** — tagihan belum lunas beserta umur.
-6. **Utang** — utang supplier belum lunas.
-7. **Pembelian** — riwayat pembelian dan status bayar.
-8. **Stok** — nilai persediaan per kategori dan daftar stok menipis.
-9. **Kasir** — jumlah transaksi dan omzet per pengguna.
+1. **Penjualan**: daftar nota beserta status pembayaran.
+2. **Produk**: produk terlaris berdasarkan qty dan omzet.
+3. **Laba rugi**: omzet, retur, harga pokok, laba kotor, pengeluaran per kategori, laba bersih.
+4. **Kas**: mutasi per akun dan saldo akhir.
+5. **Piutang**: tagihan belum lunas beserta umur.
+6. **Utang**: utang supplier belum lunas.
+7. **Pembelian**: riwayat pembelian dan status bayar.
+8. **Stok**: nilai persediaan per kategori dan daftar stok menipis.
+9. **Kasir**: jumlah transaksi dan omzet per pengguna.
 
 Ekspor CSV tersedia untuk penjualan, item terjual, produk, dan laba rugi. Berkas memakai
 pemisah koma dan encoding UTF-8.
