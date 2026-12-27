@@ -9,6 +9,9 @@ export const IZIN = Object.freeze({
   KASIR_GUNAKAN: 'kasir.gunakan',
   PRODUK_LIHAT: 'produk.lihat',
   PRODUK_KELOLA: 'produk.kelola',
+  // Mengganti foto produk saja, tanpa mengubah harga, stok, atau data lain.
+  // Kasir boleh, supaya foto kartu di layar kasir bisa dilengkapi sendiri.
+  PRODUK_FOTO: 'produk.foto',
   STOK_LIHAT: 'stok.lihat',
   STOK_KELOLA: 'stok.kelola',
   PEMBELIAN_LIHAT: 'pembelian.lihat',
@@ -40,6 +43,7 @@ const SEMUA_IZIN = Object.values(IZIN);
 const IZIN_KASIR = [
   IZIN.KASIR_GUNAKAN,
   IZIN.PRODUK_LIHAT,
+  IZIN.PRODUK_FOTO,
   IZIN.STOK_LIHAT,
   IZIN.PELANGGAN_LIHAT,
   IZIN.PELANGGAN_KELOLA,

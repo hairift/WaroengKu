@@ -42,6 +42,55 @@
   let inputCari;
   let inputBayar;
 
+  /* ---------------------- ganti foto produk -------------------------- */
+  let berkasFoto;
+  let targetFoto = $state(null);
+  let mengunggahFoto = $state(false);
+
+  /** Membuka pemilih berkas untuk satu produk. */
+  function bukaPilihFoto(produk) {
+    targetFoto = produk;
+    galat = '';
+    info = '';
+    if (berkasFoto) {
+      berkasFoto.value = '';
+      berkasFoto.click();
+    }
+  }
+
+  /** Mengunggah foto baru untuk produk yang dipilih. Hanya kolom foto yang berubah. */
+  async function unggahFoto(e) {
+    const berkas = e.currentTarget.files?.[0];
+    if (!berkas || !targetFoto) return;
+    const sasaran = targetFoto;
+    mengunggahFoto = true;
+    try {
+      const data = new FormData();
+      data.append('productId', String(sasaran.id));
+      data.append('foto', berkas);
+      const respons = await fetch('/api/kasir/foto', {
+        method: 'POST',
+        headers: { accept: 'application/json' },
+        body: data,
+      });
+      const isi = await respons.json();
+      if (!respons.ok || !isi.sukses) {
+        galat = isi.pesan ?? `Foto ${sasaran.nama} gagal disimpan.`;
+        return;
+      }
+      const path = isi.data.fotoPath;
+      daftarProduk = daftarProduk.map((p) =>
+        p.id === sasaran.id ? { ...p, fotoPath: path, fotoTampil: path } : p,
+      );
+      info = `Foto "${sasaran.nama}" diperbarui.`;
+    } catch {
+      galat = 'Tidak dapat menghubungi server. Foto belum tersimpan.';
+    } finally {
+      mengunggahFoto = false;
+      targetFoto = null;
+    }
+  }
+
   /* ----------------------------- utilitas ---------------------------- */
   const keSen = (nilai) => {
     if (nilai === '' || nilai === null || nilai === undefined) return 0;
@@ -705,21 +754,24 @@
               : habis
                 ? 'Habis'
                 : `${formatJumlah(produk.stok)} ${labelSatuan(produk.satuan)}`}
-            <button
-              type="button"
+            <div
               class={[
-                'group flex flex-col rounded-lg border p-2 text-left transition-colors',
+                'group relative rounded-lg border p-2 transition-colors',
                 habis ? 'border-line bg-canvas opacity-70' : 'border-line bg-surface hover:border-brand-400 hover:bg-brand-50/40',
               ]}
-              onclick={() => tambah(produk)}
-              disabled={habis}
-              aria-label={`Tambahkan ${produk.nama} ke keranjang`}
             >
-              <div class="mb-1.5 flex h-14 items-center justify-center rounded-md bg-cream text-[13px] font-bold text-brand-700">
-                {#if produk.fotoPath}
-                  <img src={produk.fotoPath} alt="" class="h-14 w-full rounded-md object-cover" loading="lazy" />
+              <button
+                type="button"
+                class="flex w-full flex-col text-left"
+                onclick={() => tambah(produk)}
+                disabled={habis}
+                aria-label={`Tambahkan ${produk.nama} ke keranjang`}
+              >
+              <div class="mb-1.5 flex h-14 items-center justify-center overflow-hidden rounded-md bg-cream text-[13px] font-bold text-brand-700">
+                {#if produk.fotoTampil}
+                  <img src={produk.fotoTampil} alt={produk.nama} class="h-14 w-full rounded-md object-cover" loading="lazy" />
                 {:else}
-                  {produk.nama.slice(0, 2).toUpperCase()}
+                  produk.nama.slice(0, 2).toUpperCase()
                 {/if}
               </div>
               <p class="line-clamp-2 min-h-[32px] text-[12px] font-semibold leading-tight text-ink">{produk.nama}</p>
@@ -736,7 +788,23 @@
                   {labelStok}
                 </span>
               {/if}
-            </button>
+              </button>
+
+              <!-- Ganti foto: kasir dan pemilik bisa melengkapi foto produk dari sini. -->
+              <button
+                type="button"
+                class="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-md border border-line bg-surface/95 text-muted shadow-sm transition-colors hover:border-brand-400 hover:text-brand-700"
+                onclick={() => bukaPilihFoto(produk)}
+                disabled={mengunggahFoto}
+                title="Ganti foto produk"
+                aria-label={`Ganti foto ${produk.nama}`}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5">
+                  <path d="M4 8h3l1.5-2h7L17 8h3v11H4z" stroke-linejoin="round" />
+                  <circle cx="12" cy="13.5" r="3.2" />
+                </svg>
+              </button>
+            </div>
           {/each}
         </div>
       {/if}
@@ -745,6 +813,16 @@
     {#if info}
       <div class="border-t border-line bg-success-soft px-3 py-1.5 text-[11.5px] font-medium text-[#175e40]">{info}</div>
     {/if}
+
+    <input
+      bind:this={berkasFoto}
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      class="hidden"
+      aria-hidden="true"
+      tabindex="-1"
+      onchange={unggahFoto}
+    />
   </section>
 
   <!-- Keranjang desktop -->

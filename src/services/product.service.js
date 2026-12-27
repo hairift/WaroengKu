@@ -14,6 +14,8 @@ import { AppError, ConflictError, NotFoundError, periksaSkema } from '../lib/err
 import { dariSen, keSen, marginPersen } from '../lib/money.js';
 import { catatAktivitas } from './activity.service.js';
 import { catatMutasi } from './inventory.service.js';
+import { hapusFoto } from '../lib/upload.js';
+import { tebakTemplat } from '../lib/fotoTemplat.js';
 
 /* ------------------------------------------------------------------ */
 /* Skema validasi input                                                */
@@ -242,6 +244,8 @@ export async function cariProdukKasir(filter = {}) {
 
   return baris.map((produk) => ({
     ...produk,
+    // Kartu kasir selalu punya gambar: foto unggahan bila ada, kalau tidak templat.
+    fotoTampil: produk.fotoPath || tebakTemplat(produk.nama, produk.namaKategori),
     daftarSatuan: daftarSatuan.filter((s) => s.productId === produk.id),
   }));
 }
@@ -750,6 +754,48 @@ export async function ringkasanProduk() {
 }
 
 export { marginPersen };
+
+/**
+ * Mengganti foto produk saja. Dipakai tombol ganti foto di layar kasir, sehingga
+ * kasir dan pemilik bisa melengkapi foto tanpa membuka form produk lengkap.
+ *
+ * @param {number} id
+ * @param {string} fotoPath path publik foto baru
+ * @param {{id: number}} pengguna
+ * @param {string} [ip]
+ */
+export async function ubahFotoProduk(id, fotoPath, pengguna, ip) {
+  if (!fotoPath) throw new AppError('Pilih file gambar terlebih dahulu.');
+  const db = getDb();
+
+  return db.transaction(async (tx) => {
+    const [lama] = await tx
+      .select({ id: products.id, nama: products.nama, fotoPath: products.fotoPath })
+      .from(products)
+      .where(and(eq(products.id, id), isNull(products.dihapusPada)))
+      .for('update')
+      .limit(1);
+    if (!lama) throw new NotFoundError('Produk tidak ditemukan.');
+
+    await tx.update(products).set({ fotoPath }).where(eq(products.id, id));
+
+    await catatAktivitas(tx, {
+      userId: pengguna.id,
+      aksi: 'produk.foto',
+      entitas: 'products',
+      entitasId: id,
+      deskripsi: `Memperbarui foto produk ${lama.nama}`,
+      ip,
+    });
+
+    // Foto lama dibersihkan setelah perubahan tersimpan; kegagalannya diabaikan.
+    if (lama.fotoPath && lama.fotoPath !== fotoPath) {
+      await hapusFoto(lama.fotoPath);
+    }
+
+    return fotoPath;
+  });
+}
 
 /**
  * Riwayat perubahan harga produk.

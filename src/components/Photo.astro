@@ -1,7 +1,11 @@
 ---
 import { Icon } from 'astro-icon/components';
+import { tebakTemplat } from '../lib/fotoTemplat.js';
 
-const { fotoPath = null, nama = '', kelas = 'h-12 w-12', ikon = 'package' } = Astro.props;
+const { fotoPath = null, nama = '', kelas = 'h-12 w-12', ikon = 'package', kategori = '' } = Astro.props;
+
+// Tanpa foto unggahan, pakai gambar templat bergaya foto produk agar tidak kosong.
+const sumber = fotoPath || tebakTemplat(nama, kategori);
 
 const inisial = nama
   .replace(/[^A-Za-z0-9 ]/g, ' ')
@@ -13,9 +17,9 @@ const inisial = nama
 ---
 
 {
-  fotoPath ? (
+  sumber ? (
     <img
-      src={fotoPath}
+      src={sumber}
       alt={`Foto ${nama}`}
       loading="lazy"
       decoding="async"

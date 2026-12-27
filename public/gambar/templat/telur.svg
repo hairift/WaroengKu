@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="Foto produk">
+<rect width="320" height="320" rx="28" fill="#FFF8ED"/>
+<ellipse cx="160" cy="262" rx="92" ry="13" fill="#172B4D" opacity=".08"/>
+<ellipse cx="124" cy="196" rx="25" ry="30" fill="#EBC8A0"/>
+<ellipse cx="160" cy="196" rx="25" ry="30" fill="#EBC8A0"/>
+<ellipse cx="196" cy="196" rx="25" ry="30" fill="#EBC8A0"/>
+<ellipse cx="142" cy="226" rx="25" ry="30" fill="#EBC8A0"/>
+<ellipse cx="178" cy="226" rx="25" ry="30" fill="#EBC8A0"/>
+<path d="M88 218h144l-12 34H100Z" fill="#C2936A"/>
+</svg>

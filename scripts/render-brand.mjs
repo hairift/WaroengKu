@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Skrip bantu (tidak dipakai di produksi): merender aset merek WaroengKu
  * menjadi PNG nyata memakai Chromium, supaya ikon PWA, apple-touch-icon, dan
  * gambar OG benar-benar ada filenya (bukan placeholder).
@@ -6,6 +6,7 @@
  * Jalankan: node scripts/render-brand.mjs
  */
 import { chromium } from 'playwright';
+import { existsSync } from 'node:fs';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -29,10 +30,34 @@ async function potret(browser, html, lebar, tinggi, keluar, latar = 'transparent
   await halamanBaru.waitForTimeout(120);
   await halamanBaru.screenshot({ path: keluar, omitBackground: latar === 'transparent' });
   await halamanBaru.close();
-  console.log('  ✓', path.relative(AKAR, keluar));
+  console.log('  âœ“', path.relative(AKAR, keluar));
 }
 
-const browser = await chromium.launch();
+/**
+ * Mencari Chromium yang benar-benar terpasang. Versi build di mesin pengembang bisa
+ * berbeda dari yang diminta pustaka Playwright, jadi dicoba dari yang termuda.
+ */
+async function cariExecutable() {
+  const kandidat = [process.env.CHROMIUM_PATH, process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH];
+  if (process.platform === 'win32') {
+    const akar = path.join(process.env.LOCALAPPDATA ?? '', 'ms-playwright');
+    if (existsSync(akar)) {
+      const { readdir } = await import('node:fs/promises');
+      const folder = (await readdir(akar))
+        .filter((n) => /^chromium-\d+$/.test(n))
+        .sort()
+        .reverse();
+      for (const f of folder) {
+        const exe = path.join(akar, f, 'chrome-win64', 'chrome.exe');
+        if (existsSync(exe)) kandidat.push(exe);
+      }
+    }
+  }
+  return kandidat.find((p) => p && existsSync(p)) ?? undefined;
+}
+
+const executablePath = await cariExecutable();
+const browser = await chromium.launch(executablePath ? { executablePath } : {});
 await mkdir(path.join(AKAR, 'public/icons'), { recursive: true });
 
 /* Favicon: ikon yang sama di atas kotak krem membulat, agar tetap terbaca
@@ -50,7 +75,7 @@ ${isi.trim()}
 </svg>
 `;
   await writeFile(path.join(AKAR, 'public/favicon.svg'), favicon, 'utf8');
-  console.log('  ✓ public\\favicon.svg');
+  console.log('  âœ“ public\\favicon.svg');
 }
 
 /* Ikon aplikasi: ikon di atas latar krem dengan sudut membulat (maskable). */
@@ -89,7 +114,7 @@ for (const ukuran of [192, 512]) {
       font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;color:#172033;}
     .kanvas{position:relative;width:1200px;height:630px;overflow:hidden;
       background:radial-gradient(120% 120% at 12% 8%, #FFFDF8 0%, #FFF8ED 45%, #FCEBD5 100%);}
-    .isi{position:absolute;inset:0;display:flex;align-items:center;gap:56px;padding:0 96px;}
+    .isi{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:56px;padding:0 96px 60px;}
     .ikon{width:250px;height:250px;flex:none;}
     .merek{font-size:94px;font-weight:800;letter-spacing:-2px;line-height:1;}
     .merek .navy{color:#172B4D}
@@ -100,7 +125,7 @@ for (const ukuran of [192, 512]) {
     .poin{margin-top:32px;display:flex;gap:14px;flex-wrap:wrap}
     .poin span{font-size:20px;font-weight:600;color:#172B4D;background:#FFFFFF;
       border:1.5px solid #E4E7EC;border-radius:999px;padding:10px 20px;}
-    .kaki{position:absolute;left:96px;bottom:52px;font-size:20px;font-weight:600;color:#172B4D;opacity:.55}
+    .kaki{position:absolute;left:0;right:0;bottom:52px;text-align:center;font-size:20px;font-weight:600;color:#172B4D;opacity:.55}
   </style></head><body>
   <div class="kanvas"><div class="isi">
     <div class="ikon">${IKON}</div>

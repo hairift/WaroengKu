@@ -4,6 +4,28 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan
 penomoran versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [Belum dirilis]
+
+### Ditambahkan
+
+- Foto templat produk di layar kasir: produk tanpa foto unggahan memakai gambar templat bergaya
+  foto produk (set orisinal WaroengKu, `public/gambar/templat/`), dipilih dari nama lalu kategori
+  produk, sehingga kartu kasir tidak pernah kosong.
+- Tombol ganti foto di setiap kartu produk kasir. Kasir dan pemilik bisa mengunggah foto sendiri
+  tanpa membuka form produk lengkap (`POST /api/kasir/foto`, izin baru `produk.foto`).
+- `ubahFotoProduk` di `services/product.service.js`: hanya menyentuh kolom `foto_path`, mencatat
+  aktivitas `produk.foto`, dan membersihkan foto lama.
+- Uji unit `tests/unit/fotoTemplat.test.js` untuk tebakan templat dan keberadaan berkasnya.
+
+### Diubah
+
+- Logo WaroengKu dirancang ulang: kanopi bergerigi oranye dengan huruf W navy yang tebal,
+  terbaca jelas sampai ukuran 24 px. Turunannya (favicon, ikon 192/512, apple-touch-icon, gambar OG,
+  lockup) dirender ulang lewat `scripts/render-brand.mjs`.
+- `scripts/render-brand.mjs` mencari Chromium yang benar-benar terpasang, bukan hanya versi yang
+  diminta pustaka Playwright.
+- Gambar OG dipusatkan agar tidak berat di satu sisi.
+
 ## [0.1.0] - 2026-12-08
 
 Versi pertama yang berjalan penuh: kasir, stok, piutang, utang, keuangan, dan laporan

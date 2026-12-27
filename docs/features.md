@@ -45,6 +45,16 @@ mengeluarkan kas sebesar yang pernah diterima. Pembatalan tidak dapat diulang.
 - **Ekspor CSV.** Menghasilkan seluruh katalog untuk diolah di spreadsheet.
 - **Nonaktifkan, bukan hapus.** Produk yang tidak dijual lagi dinonaktifkan agar hilang dari
   kasir tetapi tetap muncul di nota lama.
+- **Foto templat.** Produk yang belum punya foto sendiri memakai gambar templat bergaya foto
+  produk (set orisinal WaroengKu di `public/gambar/templat/`, dibuat oleh
+  `scripts/render-foto-templat.mjs`). Templat dipilih dari nama produk, lalu kategori, lalu
+  templat umum — jadi kartu di kasir tidak pernah kosong. Foto asli barang tetap diutamakan:
+  unggahan dari form Produk atau dari tombol ganti foto di kartu kasir menggantikan templat.
+- **Satu pintu ubah foto.** Tombol ganti foto di kartu kasir memanggil `POST /api/kasir/foto`,
+  yang lewat `ubahFotoProduk` hanya menyentuh kolom `foto_path` dan mencatat aktivitas
+  `produk.foto`. Harga, stok, dan data lain tidak berubah.
+- **Bukan foto pihak ketiga.** WaroengKu tidak menyertakan foto kemasan merek lain; foto
+  unduhan dari internet tidak dipakai sebagai bawaan.
 
 ## Stok
 
@@ -131,7 +141,7 @@ pemisah koma dan encoding UTF-8.
 | --- | --- |
 | **Pemilik** | Semua, termasuk mengelola pengguna dan pengaturan warung |
 | **Admin** | Seluruh operasional (produk, stok, pembelian, keuangan, laporan), kecuali mengelola pengguna dan pengaturan warung |
-| **Kasir** | Kasir, melihat produk dan stok, menambah pelanggan, melihat riwayat penjualan dan piutang |
+| **Kasir** | Kasir, melihat produk dan stok, menambah pelanggan, mengganti foto produk, melihat riwayat penjualan dan piutang |
 
 Izin diperiksa di server pada setiap halaman dan setiap aksi. Menyembunyikan menu hanya
 kenyamanan tampilan.
