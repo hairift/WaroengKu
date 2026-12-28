@@ -128,7 +128,7 @@ Buka <http://localhost:4321>. Anda akan diarahkan ke halaman masuk.
 
 ```bash
 npm run lint        # harus tanpa keluaran
-npm test            # 113 uji unit + integrasi
+npm test            # 120 uji unit + integrasi
 npm run build       # menghasilkan dist/
 ```
 

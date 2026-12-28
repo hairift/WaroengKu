@@ -42,11 +42,13 @@ yang sesuai di **Pengaturan → Ukuran kertas nota**.
 **Pelanggan belum membawa uang?** Klik **Tahan** untuk menyimpan keranjang, lalu **Lanjutkan**
 saat pelanggan kembali.
 
-**Foto barang belum ada atau kurang tepat?** Kartu barang menampilkan foto unggahan bila ada,
-atau gambar templat bawaan bila belum ada, jadi tampilan kasir tidak pernah kosong. Untuk
-mengganti foto, klik tombol kamera kecil di pojok kanan atas kartu barang, lalu pilih foto
-(JPG, PNG, atau WebP, maksimal 2 MB). Hanya foto barang yang berubah; harga dan stok tidak
-tersentuh. Foto juga bisa diganti lewat formulir produk seperti biasa.
+**Foto barang belum ada atau kurang tepat?** Produk demo sudah dilengkapi foto contoh, jadi
+kartu barang langsung terlihat jelas. Produk baru yang belum diberi foto akan menampilkan
+**inisial nama** barangnya (misalnya "Gula Uji" menjadi "GU") — bukan ikon atau gambar
+pinjaman. Untuk menambah atau mengganti foto, klik tombol kamera kecil di pojok kanan atas
+kartu barang, lalu pilih foto (JPG, PNG, atau WebP, maksimal 2 MB). Hanya foto barang yang
+berubah; harga dan stok tidak tersentuh. Foto juga bisa diunggah lewat formulir produk saat
+menambah barang baru.
 
 ## Menambah barang baru
 

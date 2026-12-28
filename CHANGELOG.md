@@ -4,6 +4,42 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan
 penomoran versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.3.0] - 2026-12-28
+
+### Diubah
+
+- **Fallback foto produk kembali ke inisial nama.** Produk yang belum punya foto kini
+  menampilkan inisial nama (misalnya "Indomie Goreng" menjadi "IG") di kartu kasir, daftar
+  produk, dan form produk — bukan ikon atau gambar templat. Helper bersama ada di
+  `src/lib/inisial.js` dan dipakai oleh `KasirApp.svelte` serta `Photo.astro`.
+- **Sistem templat SVG dihapus.** `src/lib/fotoTemplat.js`, `public/gambar/templat/*.svg`,
+  `public/gambar/produk-placeholder.svg`, dan `scripts/render-foto-templat.mjs` dibuang karena
+  tidak lagi dipakai. Kartu kasir tidak lagi menebak gambar dari nama produk.
+- Kartu produk kasir memakai area foto yang lebih tinggi (80 px) dengan `object-contain` di
+  atas latar putih, sehingga foto produk utuh tidak terpotong; produk tanpa foto memakai
+  latar krem dengan inisial besar.
+
+### Ditambahkan
+
+- **18 foto contoh asli** untuk produk demo di `public/gambar/produk/` (WebP 480 × 480 px,
+  total ± 0,3 MB), terpasang lewat kolom `foto_path` di data awal. Contohnya Beng-Beng,
+  Indomie Goreng, Aqua 600ml, Teh Botol Sosro, Chitato, Taro Net, Kopi Kapal Api, Ultra Milk,
+  beras, telur, gula, minyak goreng, Lifebuoy, Sunsilk, LPG 3 kg, galon, dan Paseo.
+- [docs/kredit-foto.md](docs/kredit-foto.md): sumber tiap foto contoh, catatan merek dagang,
+  dan aturan penggantian dengan foto sendiri.
+- `tests/unit/inisial.test.js` (4 uji) dan `tests/unit/foto-produk.test.js` (3 uji yang
+  memastikan tiap produk demo punya berkas foto persegi 480 px dan tidak ada berkas yatim).
+- Uji end-to-end baru di `tests/e2e/kasir.spec.js`: produk demo menampilkan foto contoh dan
+  produk baru tanpa foto menampilkan inisial "GU".
+- Tombol ganti foto di kartu kasir tetap dipertahankan sehingga produk baru tinggal diberi
+  foto; unggahan disimpan di `storage/uploads/` dan tidak menimpa foto contoh.
+
+### Catatan
+
+- Total uji: 66 uji unit, 54 uji integrasi (MySQL sungguhan), 21 uji end-to-end Playwright.
+- Foto contoh berasal dari halaman produk publik dan hak ciptanya milik pemilik masing-masing;
+  lihat [docs/kredit-foto.md](docs/kredit-foto.md).
+
 ## [0.2.0] - 2026-12-27
 
 ### Ditambahkan
@@ -100,5 +136,6 @@ sudah dapat dipakai dari awal sampai akhir.
 - Cetak langsung ke printer thermal, notifikasi stok menipis, dan mode luring masih
   berupa rencana di [docs/roadmap.md](docs/roadmap.md).
 
+[0.3.0]: https://github.com/hairift/WaroengKu/releases/tag/v0.3.0
 [0.2.0]: https://github.com/hairift/WaroengKu/releases/tag/v0.2.0
 [0.1.0]: https://github.com/hairift/WaroengKu/releases/tag/v0.1.0

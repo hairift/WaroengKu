@@ -31,7 +31,7 @@ WaroengKu menyatukan semuanya dalam satu aplikasi web yang:
 
 | Modul | Isi |
 | --- | --- |
-| **Kasir** | Cari produk / pindai barcode, kartu produk berfoto (templat bawaan atau foto sendiri) dengan tombol ganti foto, keranjang, tahan & lanjutkan transaksi, diskon, pajak, bayar tunai/transfer/QRIS/tempo, hitung kembalian, cetak nota 58 mm / 80 mm / A4 |
+| **Kasir** | Cari produk / pindai barcode, kartu produk berfoto (produk demo memakai foto contoh, produk baru memakai inisial nama sampai fotonya diunggah) dengan tombol ganti foto, keranjang, tahan & lanjutkan transaksi, diskon, pajak, bayar tunai/transfer/QRIS/tempo, hitung kembalian, cetak nota 58 mm / 80 mm / A4 |
 | **Produk** | Kategori, satuan dasar + satuan tambahan (dus, pack), harga beli & jual, riwayat harga, foto produk, impor & ekspor CSV |
 | **Stok** | Buku mutasi (masuk, keluar, penyesuaian, retur), stok opname massal, valuasi stok, peringatan stok menipis, pemeriksa konsistensi |
 | **Pembelian** | Pembelian tunai/kredit, harga beli rata-rata bergerak, penerimaan stok otomatis, pembayaran utang ke supplier |
@@ -184,6 +184,7 @@ lapisan `services/`, tempat validasi, transaksi, dan pencatatan audit terjadi.
 | [Deployment](docs/deployment.md) | Pilihan hosting gratis, konfigurasi produksi |
 | [Cadangan & pemulihan](docs/backup-restore.md) | Strategi backup dan uji pemulihan |
 | [Keamanan](docs/security.md) | Model ancaman dan pengendalian yang dipakai |
+| [Kredit foto](docs/kredit-foto.md) | Sumber dan status 18 foto contoh produk demo |
 | [Panduan pengguna](docs/user-guide.md) | Petunjuk pemakaian harian untuk pemilik warung |
 | [Rencana](docs/roadmap.md) | Yang sudah ada, yang belum, dan alasannya |
 

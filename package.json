@@ -1,6 +1,6 @@
 {
   "name": "waroengku",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Open-source POS, inventory, debt tracking, and simple financial management for Indonesian small businesses.",

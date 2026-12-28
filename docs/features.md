@@ -45,16 +45,19 @@ mengeluarkan kas sebesar yang pernah diterima. Pembatalan tidak dapat diulang.
 - **Ekspor CSV.** Menghasilkan seluruh katalog untuk diolah di spreadsheet.
 - **Nonaktifkan, bukan hapus.** Produk yang tidak dijual lagi dinonaktifkan agar hilang dari
   kasir tetapi tetap muncul di nota lama.
-- **Foto templat.** Produk yang belum punya foto sendiri memakai gambar templat bergaya foto
-  produk (set orisinal WaroengKu di `public/gambar/templat/`, dibuat oleh
-  `scripts/render-foto-templat.mjs`). Templat dipilih dari nama produk, lalu kategori, lalu
-  templat umum, jadi kartu di kasir tidak pernah kosong. Foto asli barang tetap diutamakan:
-  unggahan dari form Produk atau dari tombol ganti foto di kartu kasir menggantikan templat.
-- **Satu pintu ubah foto.** Tombol ganti foto di kartu kasir memanggil `POST /api/kasir/foto`,
+- **Foto produk.** Produk yang belum punya foto menampilkan **inisial nama** di kartu kasir dan
+  daftar produk, misalnya "Indomie Goreng" menjadi "IG". Tidak ada gambar templat otomatis:
+  kartu tidak pernah meminjam foto produk lain.
+- **Foto contoh produk demo.** Data awal menyertakan 18 foto contoh asli di
+  `public/gambar/produk/` (WebP 480 × 480 px) yang terpasang sebagai `fotoPath` produk demo,
+  sehingga layar kasir langsung terlihat hidup saat pertama dicoba. Sumber tiap foto dicatat
+  di [kredit-foto.md](kredit-foto.md); foto ini hanya contoh dan bisa diganti kapan saja.
+- **Satu pintu ubah foto.** Tombol kamera di kartu kasir memanggil `POST /api/kasir/foto`,
   yang lewat `ubahFotoProduk` hanya menyentuh kolom `foto_path` dan mencatat aktivitas
-  `produk.foto`. Harga, stok, dan data lain tidak berubah.
-- **Bukan foto pihak ketiga.** WaroengKu tidak menyertakan foto kemasan merek lain; foto
-  unduhan dari internet tidak dipakai sebagai bawaan.
+  `produk.foto`. Harga, stok, dan data lain tidak berubah. Foto unggahan disimpan di
+  `storage/uploads/` dan tidak menimpa berkas contoh di `public/gambar/produk/`.
+- **Produk baru tinggal tambah foto.** Form Produk punya kolom unggah foto; tanpa foto, produk
+  baru otomatis memakai inisial nama sampai pemilik atau kasir mengunggah fotonya.
 
 ## Stok
 
