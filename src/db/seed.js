@@ -197,25 +197,27 @@ async function seed() {
   });
 
   /* ---------------- Produk ---------------- */
+  // `foto` merujuk ke berkas di public/gambar/produk/. Foto ini hanya contoh
+  // untuk data demo; pengguna bisa menggantinya lewat tombol ganti foto di kasir.
   const dataProduk = [
-    { nama: 'Indomie Goreng', kategori: 'Mie Instan', satuan: 'pcs', beli: 2900, jual: 3500, stok: 48, min: 12, supplier: supplierSembako },
-    { nama: 'Indomie Kuah Ayam Bawang', kategori: 'Mie Instan', satuan: 'pcs', beli: 2800, jual: 3500, stok: 36, min: 12, supplier: supplierSembako },
-    { nama: 'Beng-Beng', kategori: 'Makanan Ringan', satuan: 'pcs', beli: 2000, jual: 2500, stok: 60, min: 15, supplier: supplierSembako },
-    { nama: 'Chitato Sapi Panggang 68g', kategori: 'Makanan Ringan', satuan: 'pcs', beli: 8000, jual: 10000, stok: 14, min: 6, supplier: supplierSembako },
-    { nama: 'Taro Net Seaweed', kategori: 'Makanan Ringan', satuan: 'pcs', beli: 6500, jual: 8000, stok: 10, min: 6, supplier: supplierSembako },
-    { nama: 'Aqua 600ml', kategori: 'Minuman', satuan: 'botol', beli: 3000, jual: 4000, stok: 42, min: 12, supplier: supplierMinuman },
-    { nama: 'Teh Botol Sosro 350ml', kategori: 'Minuman', satuan: 'botol', beli: 4000, jual: 5000, stok: 28, min: 12, supplier: supplierMinuman },
-    { nama: 'Kopi Kapal Api Sachet', kategori: 'Minuman', satuan: 'sachet', beli: 1200, jual: 2000, stok: 96, min: 24, supplier: supplierSembako },
-    { nama: 'Susu Ultra Milk 250ml', kategori: 'Minuman', satuan: 'pcs', beli: 5000, jual: 6500, stok: 18, min: 6, supplier: supplierMinuman },
-    { nama: 'Beras Premium 5kg', kategori: 'Sembako', satuan: 'pack', beli: 62000, jual: 70000, stok: 9, min: 3, supplier: supplierSembako },
-    { nama: 'Telur Ayam', kategori: 'Sembako', satuan: 'kg', beli: 26000, jual: 29000, stok: 18.5, min: 5, supplier: supplierSembako },
-    { nama: 'Gula Pasir', kategori: 'Sembako', satuan: 'kg', beli: 14000, jual: 16000, stok: 12, min: 4, supplier: supplierSembako },
-    { nama: 'Minyak Goreng 1L', kategori: 'Sembako', satuan: 'botol', beli: 15000, jual: 17500, stok: 16, min: 6, supplier: supplierSembako },
-    { nama: 'Sabun Lifebuoy Batang', kategori: 'Perlengkapan Mandi', satuan: 'pcs', beli: 3500, jual: 4500, stok: 22, min: 8, supplier: supplierSembako },
-    { nama: 'Shampo Sachet Sunsilk', kategori: 'Perlengkapan Mandi', satuan: 'sachet', beli: 500, jual: 1000, stok: 80, min: 20, supplier: supplierSembako },
-    { nama: 'Gas LPG 3kg (isi ulang)', kategori: 'Kebutuhan Rumah', satuan: 'tabung', beli: 18000, jual: 22000, stok: 7, min: 4, supplier: supplierSembako },
-    { nama: 'Air Galon Isi Ulang', kategori: 'Kebutuhan Rumah', satuan: 'galon', beli: 5000, jual: 7000, stok: 5, min: 3, supplier: supplierMinuman },
-    { nama: 'Tissue Paseo 250 Sheet', kategori: 'Kebutuhan Rumah', satuan: 'pack', beli: 9000, jual: 11500, stok: 8, min: 3, supplier: supplierSembako },
+    { nama: 'Indomie Goreng', kategori: 'Mie Instan', satuan: 'pcs', beli: 2900, jual: 3500, stok: 48, min: 12, supplier: supplierSembako, foto: 'indomie-goreng' },
+    { nama: 'Indomie Kuah Ayam Bawang', kategori: 'Mie Instan', satuan: 'pcs', beli: 2800, jual: 3500, stok: 36, min: 12, supplier: supplierSembako, foto: 'indomie-kuah' },
+    { nama: 'Beng-Beng', kategori: 'Makanan Ringan', satuan: 'pcs', beli: 2000, jual: 2500, stok: 60, min: 15, supplier: supplierSembako, foto: 'beng-beng' },
+    { nama: 'Chitato Sapi Panggang 68g', kategori: 'Makanan Ringan', satuan: 'pcs', beli: 8000, jual: 10000, stok: 14, min: 6, supplier: supplierSembako, foto: 'chitato' },
+    { nama: 'Taro Net Seaweed', kategori: 'Makanan Ringan', satuan: 'pcs', beli: 6500, jual: 8000, stok: 10, min: 6, supplier: supplierSembako, foto: 'taro-net' },
+    { nama: 'Aqua 600ml', kategori: 'Minuman', satuan: 'botol', beli: 3000, jual: 4000, stok: 42, min: 12, supplier: supplierMinuman, foto: 'aqua-600ml' },
+    { nama: 'Teh Botol Sosro 350ml', kategori: 'Minuman', satuan: 'botol', beli: 4000, jual: 5000, stok: 28, min: 12, supplier: supplierMinuman, foto: 'teh-botol-sosro' },
+    { nama: 'Kopi Kapal Api Sachet', kategori: 'Minuman', satuan: 'sachet', beli: 1200, jual: 2000, stok: 96, min: 24, supplier: supplierSembako, foto: 'kopi-kapal-api' },
+    { nama: 'Susu Ultra Milk 250ml', kategori: 'Minuman', satuan: 'pcs', beli: 5000, jual: 6500, stok: 18, min: 6, supplier: supplierMinuman, foto: 'ultra-milk' },
+    { nama: 'Beras Premium 5kg', kategori: 'Sembako', satuan: 'pack', beli: 62000, jual: 70000, stok: 9, min: 3, supplier: supplierSembako, foto: 'beras-premium' },
+    { nama: 'Telur Ayam', kategori: 'Sembako', satuan: 'kg', beli: 26000, jual: 29000, stok: 18.5, min: 5, supplier: supplierSembako, foto: 'telur-ayam' },
+    { nama: 'Gula Pasir', kategori: 'Sembako', satuan: 'kg', beli: 14000, jual: 16000, stok: 12, min: 4, supplier: supplierSembako, foto: 'gula-pasir' },
+    { nama: 'Minyak Goreng 1L', kategori: 'Sembako', satuan: 'botol', beli: 15000, jual: 17500, stok: 16, min: 6, supplier: supplierSembako, foto: 'minyak-goreng' },
+    { nama: 'Sabun Lifebuoy Batang', kategori: 'Perlengkapan Mandi', satuan: 'pcs', beli: 3500, jual: 4500, stok: 22, min: 8, supplier: supplierSembako, foto: 'lifebuoy' },
+    { nama: 'Shampo Sachet Sunsilk', kategori: 'Perlengkapan Mandi', satuan: 'sachet', beli: 500, jual: 1000, stok: 80, min: 20, supplier: supplierSembako, foto: 'sunsilk' },
+    { nama: 'Gas LPG 3kg (isi ulang)', kategori: 'Kebutuhan Rumah', satuan: 'tabung', beli: 18000, jual: 22000, stok: 7, min: 4, supplier: supplierSembako, foto: 'lpg-3kg' },
+    { nama: 'Air Galon Isi Ulang', kategori: 'Kebutuhan Rumah', satuan: 'galon', beli: 5000, jual: 7000, stok: 5, min: 3, supplier: supplierMinuman, foto: 'galon' },
+    { nama: 'Tissue Paseo 250 Sheet', kategori: 'Kebutuhan Rumah', satuan: 'pack', beli: 9000, jual: 11500, stok: 8, min: 3, supplier: supplierSembako, foto: 'paseo' },
   ];
 
   const petaProduk = {};
@@ -232,6 +234,7 @@ async function seed() {
         stokMinimal: String(p.min),
         lacakStok: true,
         aktif: true,
+        fotoPath: p.foto ? `/gambar/produk/${p.foto}.webp` : null,
       },
       owner,
     );

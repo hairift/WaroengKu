@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { masuk, angkaRupiah } from './helpers.js';
+import { masuk, angkaRupiah, akhiranUnik } from './helpers.js';
 
 /** Mencari produk di katalog kasir lalu memasukkannya ke keranjang. */
 async function tambahKeKeranjang(page, namaProduk) {
@@ -50,5 +50,31 @@ test.describe('Kasir', () => {
     await masuk(page);
     await page.goto('/app/kasir');
     await expect(page.getByRole('button', { name: /^Bayar Rp/ })).toBeDisabled();
+  });
+
+  test('kartu produk memakai foto contoh, produk tanpa foto memakai inisial', async ({ page }) => {
+    await masuk(page);
+
+    // Produk demo sudah punya foto contoh dari public/gambar/produk/.
+    await page.goto('/app/kasir');
+    const kartuDemo = page.getByRole('button', { name: 'Tambahkan Beng-Beng ke keranjang' });
+    await expect(kartuDemo.locator('img')).toHaveAttribute('src', '/gambar/produk/beng-beng.webp');
+
+    // Produk baru tanpa foto harus menampilkan inisial nama, bukan gambar pinjaman.
+    const unik = akhiranUnik();
+    const nama = `Gula Uji ${unik}`;
+    await page.goto('/app/produk/baru');
+    await page.fill('input[name="nama"]', nama);
+    await page.fill('input[name="hargaJual"]', '1500');
+    await page.selectOption('select[name="satuanDasarId"]', { index: 1 });
+    await page.getByRole('button', { name: /Simpan produk/i }).click();
+    await expect(page).toHaveURL(/\/app\/produk\/\d+/);
+
+    await page.goto('/app/kasir');
+    await page.fill('input[aria-label="Cari produk"]', nama);
+    const kartu = page.getByRole('button', { name: `Tambahkan ${nama} ke keranjang` });
+    await expect(kartu).toBeVisible();
+    await expect(kartu.locator('img')).toHaveCount(0);
+    await expect(kartu.locator('span[aria-hidden="true"]')).toHaveText('GU');
   });
 });

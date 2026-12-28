@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="Foto produk">
-<rect width="320" height="320" rx="28" fill="#FFF8ED"/>
-<ellipse cx="160" cy="262" rx="92" ry="13" fill="#172B4D" opacity=".08"/>
-<ellipse cx="160" cy="82" rx="19" ry="9" fill="#172B4D"/>
-<rect x="149" y="86" width="22" height="24" rx="5" fill="#9FD0E6" opacity=".9"/>
-<rect x="124" y="108" width="72" height="152" rx="30" fill="#9FD0E6"/>
-<rect x="124" y="166" width="72" height="44" rx="6" fill="#1D3557"/>
-<rect x="136" y="178" width="48" height="8" rx="4" fill="#ffffff" opacity=".65"/>
-</svg>

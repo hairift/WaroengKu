@@ -22,6 +22,7 @@ export default [
       'storage/**',
       'drizzle/**',
       'public/**',
+      '.tmp/**',
     ],
   },
 

@@ -1,29 +1,22 @@
 ---
 import { Icon } from 'astro-icon/components';
-import { tebakTemplat } from '../lib/fotoTemplat.js';
+import { inisialProduk } from '../lib/inisial.js';
 
-const { fotoPath = null, nama = '', kelas = 'h-12 w-12', ikon = 'package', kategori = '' } = Astro.props;
+const { fotoPath = null, nama = '', kelas = 'h-12 w-12', ikon = 'package' } = Astro.props;
 
-// Tanpa foto unggahan, pakai gambar templat bergaya foto produk agar tidak kosong.
-const sumber = fotoPath || tebakTemplat(nama, kategori);
-
-const inisial = nama
-  .replace(/[^A-Za-z0-9 ]/g, ' ')
-  .split(/\s+/)
-  .filter(Boolean)
-  .slice(0, 2)
-  .map((kata) => kata[0].toUpperCase())
-  .join('');
+// Tanpa foto unggahan, tampilkan inisial nama produk. Tidak ada gambar templat
+// otomatis: foto produk harus berasal dari unggahan pengguna sendiri.
+const inisial = inisialProduk(nama);
 ---
 
 {
-  sumber ? (
+  fotoPath ? (
     <img
-      src={sumber}
+      src={fotoPath}
       alt={`Foto ${nama}`}
       loading="lazy"
       decoding="async"
-      class:list={['shrink-0 rounded-lg border border-line bg-canvas object-cover', kelas]}
+      class:list={['shrink-0 rounded-lg border border-line bg-surface object-cover', kelas]}
     />
   ) : (
     <span

@@ -1,5 +1,6 @@
 <script>
   import { onMount } from 'svelte';
+  import { inisialProduk } from '../lib/inisial.js';
 
   /**
    * KasirApp: antarmuka kasir interaktif.
@@ -79,9 +80,7 @@
         return;
       }
       const path = isi.data.fotoPath;
-      daftarProduk = daftarProduk.map((p) =>
-        p.id === sasaran.id ? { ...p, fotoPath: path, fotoTampil: path } : p,
-      );
+      daftarProduk = daftarProduk.map((p) => (p.id === sasaran.id ? { ...p, fotoPath: path } : p));
       info = `Foto "${sasaran.nama}" diperbarui.`;
     } catch {
       galat = 'Tidak dapat menghubungi server. Foto belum tersimpan.';
@@ -767,11 +766,24 @@
                 disabled={habis}
                 aria-label={`Tambahkan ${produk.nama} ke keranjang`}
               >
-              <div class="mb-1.5 flex h-14 items-center justify-center overflow-hidden rounded-md bg-cream text-[13px] font-bold text-brand-700">
-                {#if produk.fotoTampil}
-                  <img src={produk.fotoTampil} alt={produk.nama} class="h-14 w-full rounded-md object-cover" loading="lazy" />
+              <div
+                class={[
+                  'mb-1.5 flex h-20 items-center justify-center overflow-hidden rounded-md border border-line/70',
+                  produk.fotoPath ? 'bg-surface' : 'bg-cream',
+                ]}
+              >
+                {#if produk.fotoPath}
+                  <img
+                    src={produk.fotoPath}
+                    alt={produk.nama}
+                    class="h-full w-full object-contain p-0.5"
+                    loading="lazy"
+                  />
                 {:else}
-                  produk.nama.slice(0, 2).toUpperCase()
+                  <!-- Belum ada foto: tampilkan inisial nama produk. -->
+                  <span class="text-[18px] font-bold tracking-wide text-brand-700" aria-hidden="true">
+                    {inisialProduk(produk.nama)}
+                  </span>
                 {/if}
               </div>
               <p class="line-clamp-2 min-h-[32px] text-[12px] font-semibold leading-tight text-ink">{produk.nama}</p>

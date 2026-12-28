@@ -15,7 +15,6 @@ import { dariSen, keSen, marginPersen } from '../lib/money.js';
 import { catatAktivitas } from './activity.service.js';
 import { catatMutasi } from './inventory.service.js';
 import { hapusFoto } from '../lib/upload.js';
-import { tebakTemplat } from '../lib/fotoTemplat.js';
 
 /* ------------------------------------------------------------------ */
 /* Skema validasi input                                                */
@@ -244,8 +243,6 @@ export async function cariProdukKasir(filter = {}) {
 
   return baris.map((produk) => ({
     ...produk,
-    // Kartu kasir selalu punya gambar: foto unggahan bila ada, kalau tidak templat.
-    fotoTampil: produk.fotoPath || tebakTemplat(produk.nama, produk.namaKategori),
     daftarSatuan: daftarSatuan.filter((s) => s.productId === produk.id),
   }));
 }
